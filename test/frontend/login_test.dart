@@ -1,8 +1,8 @@
-// PART 4 – Login, Things to do & SOS report
+// FRONTEND 1 – Login / sign-up screen
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 
-import "helpers.dart";
+import "../helpers.dart";
 
 void main() {
   testWidgets("Login screen shows first and checks the form", (tester) async {
@@ -48,17 +48,5 @@ void main() {
     await tester.tap(find.text("Continue as guest"));
     await tester.pumpAndSettle();
     expect(find.text("Discover Egypt"), findsOneWidget);
-  });
-
-  testWidgets("Things to do and Report tabs open without errors", (
-    tester,
-  ) async {
-    await pumpPhone(tester);
-    await tester.tap(find.text("Things to do").last);
-    await tester.pumpAndSettle();
-    expect(find.text("Top 5 activities in Egypt"), findsOneWidget);
-    await tester.tap(find.text("Report").last);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
 }

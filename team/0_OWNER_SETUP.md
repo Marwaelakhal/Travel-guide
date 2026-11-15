@@ -13,7 +13,7 @@ You own the GitHub repository. Your teammates work from **their own GitHub accou
 git remote add origin https://github.com/YOUR-NAME/rafiq_egypt.git
 ```
 ```bash
-git push -u origin main feature/home feature/explore feature/data feature/auth-sos
+git push -u origin main frontend/home-login frontend/explore-screens backend/data backend/auth-reports
 ```
 A GitHub sign-in window opens the first time → sign in with your account.
 
@@ -27,15 +27,19 @@ They must open the email (or <https://github.com/notifications>) and click **Acc
 - ✅ Require a pull request before merging → required approvals: **1**
 - ✅ Require status checks to pass → choose **Flutter checks / test**
 
-## 5. Send each teammate their file
-| Teammate | Their guide |
-|---|---|
-| Member 1 | [`team/1_HOME.md`](1_HOME.md) |
-| Member 2 | [`team/2_EXPLORE.md`](2_EXPLORE.md) |
-| Member 3 | [`team/3_DATA.md`](3_DATA.md) |
-| Member 4 | [`team/4_AUTH_SOS.md`](4_AUTH_SOS.md) |
+## 5. Send each teammate their team's file
+| Teammate | Role | Branch | Guide |
+|---|---|---|---|
+| Member 1 | Frontend 1 – Home & Login | `frontend/home-login` | [`team/FRONTEND.md`](FRONTEND.md) |
+| Member 2 | Frontend 2 – Explore & screens | `frontend/explore-screens` | [`team/FRONTEND.md`](FRONTEND.md) |
+| Member 3 | Backend 1 – Data & database | `backend/data` | [`team/BACKEND.md`](BACKEND.md) |
+| Member 4 | Backend 2 – Accounts & reports | `backend/auth-reports` | [`team/BACKEND.md`](BACKEND.md) |
 
-(If you are one of the 4 members too, also follow your own part's file.)
+(If you are one of the 4 members too, also follow your team's file.)
+
+**Tip:** in GitHub, open **Issues** for each task in the guides and assign them –
+when the frontend needs something from the backend, they open an Issue too.
+This shows the teacher how the team planned and communicated.
 
 ## 6. Every time someone opens a Pull Request
 1. Open it on GitHub → **Files changed** → read the code.
@@ -44,5 +48,6 @@ They must open the email (or <https://github.com/notifications>) and click **Acc
 4. Tell the team in the group chat: "main updated – run `git pull origin main`".
 
 ### Suggested merge order (fewer conflicts)
-**Part 3 (data) → Part 4 (auth & SOS) → Part 2 (explore) → Part 1 (home)**
-Data first because the other parts read it.
+**Backend first, then frontend:** `backend/data` → `backend/auth-reports` →
+`frontend/explore-screens` → `frontend/home-login`.
+The screens use the backend, so the backend changes should be in `main` first.

@@ -2,12 +2,16 @@
 
 <!-- e.g. "Explore: added favorites button" -->
 
-## Which part?
+## Which role?
 
-- [ ] 1. Home & app shell
-- [ ] 2. Explore & place details
-- [ ] 3. Data & database
-- [ ] 4. Login, Things to do & SOS
+- [ ] Frontend 1 – Home & Login
+- [ ] Frontend 2 – Explore & screens
+- [ ] Backend 1 – Data & database
+- [ ] Backend 2 – Accounts & reports
+
+## Contract change? (backend)
+
+<!-- New or changed method in repo / auth / reports? Describe it so the frontend knows. -->
 
 ## Checklist
 

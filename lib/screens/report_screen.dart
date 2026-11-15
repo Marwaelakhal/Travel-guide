@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 
 import "../data/egypt_data.dart";
+import "../services/auth_service.dart";
+import "../services/report_service.dart";
 import "../theme.dart";
 import "../utils/links.dart";
 
@@ -26,18 +28,20 @@ class _ReportScreenState extends State<ReportScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_desc.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please describe what happened")),
       );
       return;
     }
-    // TODO(database): save the report to the database here.
-    setState(
-      () => _caseId =
-          "TP-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}",
+    // Backend decides where the report is stored (see report_service.dart).
+    final report = await reports.send(
+      userId: auth.currentUser.value?.id ?? "guest",
+      type: _types[_type].$2,
+      description: _desc.text,
     );
+    if (mounted) setState(() => _caseId = report.id);
   }
 
   @override
