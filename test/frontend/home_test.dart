@@ -1,10 +1,10 @@
-// PART 1 – Home & app shell
+// FRONTEND 1 – Home dashboard & app shell
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 
 import "package:rafiq_egypt/data/egypt_data.dart";
 
-import "helpers.dart";
+import "../helpers.dart";
 
 void main() {
   testWidgets("Dashboard shows every section without layout errors", (

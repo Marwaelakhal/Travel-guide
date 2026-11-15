@@ -24,32 +24,36 @@ flutter test
 
 ---
 
-## 👥 Team – 4 parts
+## 👥 Team – 2 frontend + 2 backend
 
-Each member owns **their own files**. You can read everything, but only edit the files of
-your part. This way 4 branches never touch the same file and merging is easy.
-
-| Part | Member | Branch | Files you own | Your tests |
+| Role | Member | Branch | Owns | Tests |
 |---|---|---|---|---|
-| **1. Home & app shell** | _Member 1_ | `feature/home` | `lib/main.dart`, `lib/navigation.dart`, `lib/theme.dart`, `lib/screens/home_screen.dart` | `test/home_test.dart` |
-| **2. Explore & place details** | _Member 2_ | `feature/explore` | `lib/screens/explore_screen.dart`, `lib/screens/place_details_screen.dart`, `lib/widgets/common.dart`, `lib/utils/links.dart` | `test/explore_test.dart` |
-| **3. Data & database** | _Member 3_ | `feature/data` | `lib/models/models.dart`, `lib/data/egypt_data.dart`, `lib/data/repository.dart`, `tool/export_json.dart`, `database_starter/**` | `test/data_test.dart` |
-| **4. Login, Things to do & SOS** | _Member 4_ | `feature/auth-sos` | `lib/services/auth_service.dart`, `lib/screens/login_screen.dart`, `lib/screens/activities_screen.dart`, `lib/screens/report_screen.dart` | `test/auth_test.dart` |
+| 🎨 **Frontend 1** | _Member 1_ | `frontend/home-login` | App shell, Home dashboard, Login screen | `test/frontend/home_test.dart`, `login_test.dart` |
+| 🎨 **Frontend 2** | _Member 2_ | `frontend/explore-screens` | Explore, Place details, Things to do, Report screen, shared widgets | `test/frontend/explore_test.dart` |
+| 🗄️ **Backend 1** | _Member 3_ | `backend/data` | Models, places & activities data, repository, database (JSON → Firebase) | `test/backend/data_test.dart` |
+| 🗄️ **Backend 2** | _Member 4_ | `backend/auth-reports` | Login accounts, incident reports, Firebase Auth | `test/backend/auth_report_test.dart` |
 
-Shared (change only after telling the team): `pubspec.yaml`, `test/helpers.dart`, `README.md`.
+**How the two sides talk:** the screens (frontend) only call three backend services –
+`repo` (places, activities, transport), `auth` (accounts) and `reports` (SOS reports).
+The backend can change how data is stored without touching any screen.
 
-### 📄 Personal guide for each member (step by step, from your own GitHub account)
+```
+ FRONTEND  lib/screens/*  lib/widgets/*  main.dart  theme.dart
+     │  calls
+     ▼
+ CONTRACT  repo.getPlaces()   auth.signIn()   reports.send()
+     │  implemented by
+     ▼
+ BACKEND   lib/models/*  lib/data/*  lib/services/*  database_starter/*
+```
+
+Each member only edits the files of their role, so the 4 branches never touch the same
+file. Shared files (`pubspec.yaml`, `test/helpers.dart`, `README.md`) → tell the team first.
+
+### 📄 Team guides (step by step, from your own GitHub account)
 - 👑 Team leader (repo owner): [team/0_OWNER_SETUP.md](team/0_OWNER_SETUP.md)
-- 🏠 Member 1: [team/1_HOME.md](team/1_HOME.md)
-- 🗺️ Member 2: [team/2_EXPLORE.md](team/2_EXPLORE.md)
-- 🗄️ Member 3: [team/3_DATA.md](team/3_DATA.md)
-- 🔐 Member 4: [team/4_AUTH_SOS.md](team/4_AUTH_SOS.md)
-
-### Ideas for each part (next tasks)
-- **Part 1:** profile page, dark mode, Arabic language (RTL), app icon & splash screen.
-- **Part 2:** favorites ❤️, sort by price, map view, photo gallery per place.
-- **Part 3:** connect Firebase (see `database_starter/README.md`), add Cairo & Alexandria prices, more places.
-- **Part 4:** Firebase login, save SOS reports to the database, bookings tab.
+- 🎨 Frontend members: [team/FRONTEND.md](team/FRONTEND.md)
+- 🗄️ Backend members: [team/BACKEND.md](team/BACKEND.md)
 
 ---
 
@@ -66,7 +70,7 @@ flutter pub get
 **2. Go to your branch** (it already exists on GitHub):
 
 ```bash
-git checkout feature/home
+git checkout frontend/home-login
 ```
 
 (use your own branch name from the table)
@@ -75,7 +79,7 @@ git checkout feature/home
 
 ```bash
 git add .
-git commit -m "Home: add profile page"
+git commit -m "Frontend: add profile page"
 git push
 ```
 
@@ -93,7 +97,7 @@ Another member reviews it, then click **Merge**.
 - ❌ Never push directly to `main` – always a Pull Request.
 - ✅ Tests must pass (green ✔ on the Pull Request) before merging.
 - ✅ At least 1 teammate reviews every Pull Request.
-- ✅ Small commits with clear messages: `Part: what you did`.
+- ✅ Small commits with clear messages: `Frontend: ...` or `Backend: ...`.
 - ✅ If you must change a file of another part, tell its owner first.
 
 ---
@@ -102,18 +106,19 @@ Another member reviews it, then click **Merge**.
 
 ```
 lib/
-  main.dart                 app start, login gate, bottom tabs        (Part 1)
-  navigation.dart           tab numbers + Explore filters             (Part 1)
-  theme.dart                colors & style                            (Part 1)
-  models/models.dart        Place, Activity, Tickets, Transport, City (Part 3)
-  data/egypt_data.dart      all places, activities, photos            (Part 3)
-  data/repository.dart      where screens get data from               (Part 3)
-  services/auth_service.dart login / sign up / guest / log out        (Part 4)
-  screens/                  one file per screen
-  widgets/common.dart       shared cards, photo, labels               (Part 2)
-  utils/links.dart          open maps / booking / call 126            (Part 2)
-test/                       one test file per part
-database_starter/           JSON data + Firebase code for later       (Part 3)
+  main.dart                 app start, login gate, bottom tabs        (Frontend 1)
+  navigation.dart           tab numbers + Explore filters             (Frontend 1)
+  theme.dart                colors & style                            (Frontend 1)
+  models/models.dart        Place, Activity, Tickets, Transport, City (Backend 1)
+  data/egypt_data.dart      all places, activities, photos            (Backend 1)
+  data/repository.dart      where screens get data from               (Backend 1)
+  services/auth_service.dart login / sign up / guest / log out        (Backend 2)
+  services/report_service.dart  SOS incident reports                 (Backend 2)
+  screens/                  one file per screen   (Frontend 1 & 2)
+  widgets/common.dart       shared cards, photo, labels               (Frontend 2)
+  utils/links.dart          open maps / booking / call 126            (Frontend 2)
+test/frontend, test/backend  tests for each side
+database_starter/           JSON data + Firebase code for later       (Backend 1)
 ```
 
 Photos: Wikimedia Commons (free licenses); the author and license of each photo
