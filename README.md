@@ -38,6 +38,13 @@ your part. This way 4 branches never touch the same file and merging is easy.
 
 Shared (change only after telling the team): `pubspec.yaml`, `test/helpers.dart`, `README.md`.
 
+### 📄 Personal guide for each member (step by step, from your own GitHub account)
+- 👑 Team leader (repo owner): [team/0_OWNER_SETUP.md](team/0_OWNER_SETUP.md)
+- 🏠 Member 1: [team/1_HOME.md](team/1_HOME.md)
+- 🗺️ Member 2: [team/2_EXPLORE.md](team/2_EXPLORE.md)
+- 🗄️ Member 3: [team/3_DATA.md](team/3_DATA.md)
+- 🔐 Member 4: [team/4_AUTH_SOS.md](team/4_AUTH_SOS.md)
+
 ### Ideas for each part (next tasks)
 - **Part 1:** profile page, dark mode, Arabic language (RTL), app icon & splash screen.
 - **Part 2:** favorites ❤️, sort by price, map view, photo gallery per place.
