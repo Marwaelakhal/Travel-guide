@@ -52,8 +52,10 @@ file. Shared files (`pubspec.yaml`, `test/helpers.dart`, `README.md`) → tell t
 
 ### 📄 Team guides (step by step, from your own GitHub account)
 - 👑 Team leader (repo owner): [team/0_OWNER_SETUP.md](team/0_OWNER_SETUP.md)
-- 🎨 Frontend members: [team/FRONTEND.md](team/FRONTEND.md)
-- 🗄️ Backend members: [team/BACKEND.md](team/BACKEND.md)
+- 🎨 Frontend 1 – Home & Login: [team/FRONTEND_1.md](team/FRONTEND_1.md)
+- 🎨 Frontend 2 – Explore & screens: [team/FRONTEND_2.md](team/FRONTEND_2.md)
+- 🗄️ Backend 1 – Data & database: [team/BACKEND_1.md](team/BACKEND_1.md)
+- 🗄️ Backend 2 – Accounts & reports: [team/BACKEND_2.md](team/BACKEND_2.md)
 
 ---
 
