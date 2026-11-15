@@ -27,15 +27,15 @@ They must open the email (or <https://github.com/notifications>) and click **Acc
 - ✅ Require a pull request before merging → required approvals: **1**
 - ✅ Require status checks to pass → choose **Flutter checks / test**
 
-## 5. Send each teammate their team's file
+## 5. Send each teammate their own file
 | Teammate | Role | Branch | Guide |
 |---|---|---|---|
-| Member 1 | Frontend 1 – Home & Login | `frontend/home-login` | [`team/FRONTEND.md`](FRONTEND.md) |
-| Member 2 | Frontend 2 – Explore & screens | `frontend/explore-screens` | [`team/FRONTEND.md`](FRONTEND.md) |
-| Member 3 | Backend 1 – Data & database | `backend/data` | [`team/BACKEND.md`](BACKEND.md) |
-| Member 4 | Backend 2 – Accounts & reports | `backend/auth-reports` | [`team/BACKEND.md`](BACKEND.md) |
+| Member 1 | Frontend 1 – Home & Login | `frontend/home-login` | [`team/FRONTEND_1.md`](FRONTEND_1.md) |
+| Member 2 | Frontend 2 – Explore & screens | `frontend/explore-screens` | [`team/FRONTEND_2.md`](FRONTEND_2.md) |
+| Member 3 | Backend 1 – Data & database | `backend/data` | [`team/BACKEND_1.md`](BACKEND_1.md) |
+| Member 4 | Backend 2 – Accounts & reports | `backend/auth-reports` | [`team/BACKEND_2.md`](BACKEND_2.md) |
 
-(If you are one of the 4 members too, also follow your team's file.)
+(If you are one of the 4 members too, also follow your own file.)
 
 **Tip:** in GitHub, open **Issues** for each task in the guides and assign them –
 when the frontend needs something from the backend, they open an Issue too.
