@@ -1,10 +1,10 @@
-# 🗄️ Backend 1 – Data & database
+# 🗄️ Backend 1 – Data & JSON
 
 - **Project:** Rafiq – tourist guide app for Egypt (Flutter / Dart)
 - **Your name:** _write your name here_ ← your first commit 🙂
 - **Your branch:** `backend/data`
 - **Your tests:** `test/backend/data_test.dart`
-- **Your teammate on the same side:** Backend 2 (Accounts & reports)
+- **Your teammate on the same side:** Backend 2 (Accounts, reports & all Firebase)
 
 You are on the **backend** side: the **data and logic behind the screens** – models, where data is stored (local → JSON → Firebase), accounts and reports. You never build screens; you give the frontend clean services (the contract below).
 
