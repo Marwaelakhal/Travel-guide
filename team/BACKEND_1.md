@@ -18,19 +18,26 @@ so the teacher can see your work.
 - `lib/data/egypt_data.dart` – **all the information** (25 places, prices, photos, activities)
 - `lib/data/repository.dart` – `TourismRepository` (the contract) + the one `repo` the app uses
 - `tool/export_json.dart` – writes `database_starter/egypt_data.json`
-- `database_starter/egypt_data.json`, `database_starter/lib/data/*`, `database_starter/lib/models/*`
+- `database_starter/egypt_data.json`, `database_starter/lib/data/json_repository.dart`, `database_starter/lib/models/*`
 - `test/backend/data_test.dart` – your tests
+
+**No Firebase in your part.** All Firebase work (setup, login, Firestore, hosting) belongs to Backend 2.
+Your data goes from the Dart file → a JSON file. Because screens only call `repo`, Backend 2 can later
+point `repo` at Firestore with one line.
 
 You can **read** every file in the project. If you must change a file that belongs to
 someone else, ask them first. Shared files (`pubspec.yaml`, `test/helpers.dart`, `README.md`)
 → tell the whole team first.
 
 ## 🎯 Your tasks (in this order)
+
+**Feature 1 – Phase 1: more and better data** (branch `feature/<issue#>-prices-places`)
 1. **Missing prices:** add ticket prices for the Cairo and Alexandria places (check <https://egymonuments.com>).
 2. **More places:** add at least 5 places, each with map link, photo and photo credit (from Wikimedia Commons).
-3. **Favorites:** add `getFavorites(userId)` / `toggleFavorite(userId, placeId)` to the repository + tests (Frontend 2 needs it).
+
+**Feature 2 – Phase 2: favorites + JSON data** (branch `feature/<issue#>-favorites-json`)
+3. **Favorites:** add `getFavorites(userId)` / `toggleFavorite(userId, placeId)` to the repository + tests (Frontend 2 needs it – do this first in Phase 2).
 4. **JSON source:** switch to `JsonRepository` (`database_starter/lib/data/json_repository.dart`) so data is read from `assets/data/egypt_data.json`. Run `dart run tool/export_json.dart` after every data change.
-5. **Bonus – Firebase:** follow `database_starter/README.md` → `FirebaseRepository` + `seedFromJson`.
 
 For every task: add a test in your test file, then open a Pull Request (see below).
 

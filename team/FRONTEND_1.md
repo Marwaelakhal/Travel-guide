@@ -26,7 +26,7 @@ someone else, ask them first. Shared files (`pubspec.yaml`, `test/helpers.dart`,
 → tell the whole team first.
 
 ## 🎯 Your tasks (in this order)
-1. **Use the backend properly (do this first):** `home_screen.dart` reads `allPlaces` / `allActivities` directly. Load them with `repo.getPlaces()` / `repo.getActivities()` instead (like `explore_screen.dart` does), so Home keeps working when the backend moves to Firebase.
+1. **Use the backend properly (do this first):** `home_screen.dart` reads `allPlaces` / `allActivities` directly. Load them with `repo.getPlaces()` / `repo.getActivities()` instead (like `explore_screen.dart` does), so Home keeps working when the backend moves to JSON or Firebase.
 2. **Profile page:** the avatar on Home opens a full page (name, email, Log out) instead of the bottom sheet.
 3. **Dark mode:** add a dark theme in `theme.dart` + a switch on the profile page.
 4. **Login polish:** loading state on every button, clearer error messages, show the demo account hint.
