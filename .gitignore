@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local Claude / editor helper files
 .claude/
+
+# Zips for sending parts to teammates (not code)
+team_zips/
