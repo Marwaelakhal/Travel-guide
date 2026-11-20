@@ -10,9 +10,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
+          # Same Flutter as on our PCs, so GitHub checks the code the same way.
+          # When the team upgrades Flutter, change this number too.
+          flutter-version: 3.44.6
           channel: stable
           cache: true
       - run: flutter pub get
