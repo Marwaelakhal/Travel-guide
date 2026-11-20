@@ -33,7 +33,7 @@ flutter test
 | 🎨 **Frontend 1** | _Member 1_ | `frontend/home-login` | App shell, Home dashboard, Login screen | `test/frontend/home_test.dart`, `login_test.dart` |
 | 🎨 **Frontend 2** | _Member 2_ | `frontend/explore-screens` | Explore, Place details, Things to do, Report screen, shared widgets | `test/frontend/explore_test.dart` |
 | 🗄️ **Backend 1** | _Member 3_ | `backend/data` | Models, places & activities data, repository, database (JSON → Firebase) | `test/backend/data_test.dart` |
-| 🗄️ **Backend 2** | _Member 4_ | `backend/auth-reports` | Login accounts, incident reports, Firebase Auth | `test/backend/auth_report_test.dart` |
+| 🗄️ **Backend 2** | _Member 4_ | `backend/auth-reports` | Login accounts, incident reports, all Firebase (setup, login, hosting) | `test/backend/auth_report_test.dart` |
 
 **How the two sides talk:** the screens (frontend) only call three backend services –
 `repo` (places, activities, transport), `auth` (accounts) and `reports` (SOS reports).
@@ -56,8 +56,8 @@ file. Shared files (`pubspec.yaml`, `test/helpers.dart`, `README.md`) → tell t
 - 👑 Team leader (repo owner): [team/0_OWNER_SETUP.md](team/0_OWNER_SETUP.md)
 - 🎨 Frontend 1 – Home & Login: [team/FRONTEND_1.md](team/FRONTEND_1.md)
 - 🎨 Frontend 2 – Explore & screens: [team/FRONTEND_2.md](team/FRONTEND_2.md)
-- 🗄️ Backend 1 – Data & database: [team/BACKEND_1.md](team/BACKEND_1.md)
-- 🗄️ Backend 2 – Accounts & reports: [team/BACKEND_2.md](team/BACKEND_2.md)
+- 🗄️ Backend 1 – Data & JSON: [team/BACKEND_1.md](team/BACKEND_1.md)
+- 🗄️ Backend 2 – Accounts, reports & all Firebase: [team/BACKEND_2.md](team/BACKEND_2.md)
 
 ---
 

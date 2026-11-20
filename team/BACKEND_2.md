@@ -5,7 +5,7 @@
 - **Your name:** _write your name here_ ← your first commit 🙂
 - **Your branch:** `backend/auth-reports`
 - **Your tests:** `test/backend/auth_report_test.dart`
-- **Your teammate on the same side:** Backend 1 (Data & database)
+- **Your teammate on the same side:** Backend 1 (Data & JSON)
 
 You are on the **backend** side: the **data and logic behind the screens** – models, where data is stored (local → JSON → Firebase), accounts and reports. You never build screens; you give the frontend clean services (the contract below).
 

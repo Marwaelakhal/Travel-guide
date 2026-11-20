@@ -6,8 +6,8 @@
 
 - [ ] Frontend 1 – Home & Login
 - [ ] Frontend 2 – Explore & screens
-- [ ] Backend 1 – Data & database
-- [ ] Backend 2 – Accounts & reports
+- [ ] Backend 1 – Data & JSON
+- [ ] Backend 2 – Accounts, reports & all Firebase
 
 ## Contract change? (backend)
 
