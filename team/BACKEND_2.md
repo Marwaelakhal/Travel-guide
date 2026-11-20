@@ -1,6 +1,7 @@
-# 🗄️ Backend 2 – Accounts & reports
+# 🗄️ Backend 2 – Accounts, reports & Firebase
 
 - **Project:** Rafiq – tourist guide app for Egypt (Flutter / Dart)
+- **Role holder:** team leader
 - **Your name:** _write your name here_ ← your first commit 🙂
 - **Your branch:** `backend/auth-reports`
 - **Your tests:** `test/backend/auth_report_test.dart`
@@ -16,19 +17,32 @@ so the teacher can see your work.
 ## 📂 Your files (only edit these)
 - `lib/services/auth_service.dart` – `AppUser`, `AuthService` (the contract), `LocalAuthService`, validators
 - `lib/services/report_service.dart` – `Report`, `ReportService` (the contract), `LocalReportService`
-- `database_starter/lib/services/*` – Firebase versions
+- `database_starter/lib/services/*` – Firebase login code
+- `database_starter/lib/data/firebase_repository.dart` – Firestore version of the data (optional)
+- Firebase setup files you create: `lib/firebase_options.dart`, `firebase.json`, `.github/workflows/` deploy
 - `test/backend/auth_report_test.dart` – your tests
+
+**All Firebase work is yours:** project setup, login, Firestore, security rules and hosting.
+Backend 1 has no Firebase – they keep the places in JSON.
 
 You can **read** every file in the project. If you must change a file that belongs to
 someone else, ask them first. Shared files (`pubspec.yaml`, `test/helpers.dart`, `README.md`)
 → tell the whole team first.
 
 ## 🎯 Your tasks (in this order)
+
+**Feature 1 – Phase 1: safer accounts and reports** (branch `feature/<issue#>-password-report-status`)
 1. **Stronger validation:** password needs at least one letter and one number; trim and lowercase emails everywhere (+ tests).
 2. **Report status:** add `updateStatus(reportId, status)` (received → in_review → closed) + tests.
-3. **Remember me:** stay logged in after the app restarts (package `shared_preferences` – it changes `pubspec.yaml`, tell the team first).
-4. **Firebase Auth:** finish `database_starter/lib/services/firebase_auth_service.dart` and connect it (`auth = FirebaseAuthService()`).
-5. **Bonus – Firebase reports:** write `FirebaseReportService` that saves to the `reports` collection.
+
+**Feature 2 – Phase 2: Firebase** (branch `feature/<issue#>-firebase`)
+3. **Connect Firebase:** create the project in the Firebase console, run `flutterfire configure`, add `firebase_core` + `firebase_auth` to `pubspec.yaml` (tell the team), start Firebase in `main.dart`.
+4. **Firebase login:** turn on Email/Password + Anonymous, finish `database_starter/lib/services/firebase_auth_service.dart`, switch the one line `auth = FirebaseAuthService()`. **Remember me comes free** – Firebase keeps users logged in after a restart (no `shared_preferences` needed).
+5. **Security rules:** users can only read/write their own data.
+
+**Bonus (leader extras, own branches)**
+6. **Firebase reports:** `FirebaseReportService` saving to the `reports` collection.
+7. **Deploy:** a GitHub Actions workflow that tests, builds the web app and deploys it to Firebase Hosting on every merge to `main` (the deploy token goes in GitHub → Settings → Secrets, never in code).
 
 For every task: add a test in your test file, then open a Pull Request (see below).
 
