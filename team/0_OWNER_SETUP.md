@@ -32,8 +32,8 @@ They must open the email (or <https://github.com/notifications>) and click **Acc
 |---|---|---|---|
 | Member 1 | Frontend 1 – Home & Login | `frontend/home-login` | [`team/FRONTEND_1.md`](FRONTEND_1.md) |
 | Member 2 | Frontend 2 – Explore & screens | `frontend/explore-screens` | [`team/FRONTEND_2.md`](FRONTEND_2.md) |
-| Member 3 | Backend 1 – Data & database | `backend/data` | [`team/BACKEND_1.md`](BACKEND_1.md) |
-| Member 4 | Backend 2 – Accounts & reports | `backend/auth-reports` | [`team/BACKEND_2.md`](BACKEND_2.md) |
+| Member 3 | Backend 1 – Data & JSON | `backend/data` | [`team/BACKEND_1.md`](BACKEND_1.md) |
+| Member 4 | Backend 2 – Accounts, reports & all Firebase | `backend/auth-reports` | [`team/BACKEND_2.md`](BACKEND_2.md) |
 
 (If you are one of the 4 members too, also follow your own file.)
 
