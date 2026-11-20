@@ -1,5 +1,7 @@
 # Rafiq 🐪 – Your friendly guide to Egypt
 
+A tourism application that helps travellers explore Egypt by discovering famous attractions, local activities, prices, locations, and detailed destination information.
+
 A Flutter app for tourists in Egypt: places in Cairo, Giza, Alexandria, Luxor and Aswan
 with photos, ticket prices, maps and booking links, things to do, Luxor ⇄ Aswan transport,
 login / sign up, and an SOS report screen (Tourist Police 126).
