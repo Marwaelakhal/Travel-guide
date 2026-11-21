@@ -1,5 +1,0 @@
-# Same line endings on every computer (avoids fake changes in merges)
-* text=auto eol=lf
-*.png binary
-*.jpg binary
-*.ico binary
