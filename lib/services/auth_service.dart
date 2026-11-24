@@ -1,3 +1,5 @@
+import "package:flutter/foundation.dart";
+
 /// The signed-in person. Same shape will be saved in the database later
 /// (collection "users", document id = [id]).
 class AppUser {
@@ -31,3 +33,55 @@ class AppUser {
     "isGuest": isGuest,
   };
 }
+
+/// Thrown with a message that is safe to show on screen.
+class AuthException implements Exception {
+  final String message;
+  const AuthException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Any login backend (local, Firebase, your own API) implements this.
+abstract class AuthService {
+  /// null = nobody signed in -> the app shows the login screen.
+  ValueListenable<AppUser?> get currentUser;
+
+  Future<AppUser> signIn(String email, String password);
+}
+
+/// Prototype login: accounts live in memory only (they disappear when the
+/// app restarts). Swap for FirebaseAuthService when the database is ready.
+class LocalAuthService implements AuthService {
+  final _user = ValueNotifier<AppUser?>(null);
+
+  // Demo account for trying the app (prototype only).
+  final Map<String, ({AppUser user, String password})> _accounts = {
+    "demo@rafiq.app": (
+      user: const AppUser(
+        id: "u-demo",
+        name: "Demo Traveler",
+        email: "demo@rafiq.app",
+      ),
+      password: "rafiq123",
+    ),
+  };
+
+  @override
+  ValueListenable<AppUser?> get currentUser => _user;
+
+  Future<void> _fakeNetwork() =>
+      Future.delayed(const Duration(milliseconds: 400));
+  @override
+  Future<AppUser> signIn(String email, String password) async {
+    await _fakeNetwork();
+    final account = _accounts[email.trim().toLowerCase()];
+    if (account == null || account.password != password) {
+      throw const AuthException("Wrong email or password.");
+    }
+    return _user.value = account.user;
+  }
+}
+
+/// The one auth object the whole app uses. Change this line to switch backend.
+final AuthService auth = LocalAuthService();
