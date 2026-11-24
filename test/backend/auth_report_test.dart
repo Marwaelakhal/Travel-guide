@@ -36,5 +36,18 @@ void main() {
         throwsA(isA<AuthException>()),
       );
     });
+    test("sign up then sign in with the same account", () async {
+      await service.signUp("Omar Ali", "omar@test.com", "secret12");
+      final user = await service.signIn("OMAR@test.com ", "secret12");
+      expect(user.firstName, "Omar");
+    });
+
+    test("same email cannot sign up twice", () async {
+      await service.signUp("A", "dup@test.com", "secret12");
+      expect(
+        () => service.signUp("B", "dup@test.com", "secret12"),
+        throwsA(isA<AuthException>()),
+      );
+    });
   });
 }
