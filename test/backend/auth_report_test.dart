@@ -16,4 +16,25 @@ void main() {
       expect(u.initial, "M");
     });
   });
+  group("LocalAuthService", () {
+    late LocalAuthService service;
+    setUp(() => service = LocalAuthService());
+
+    test("starts signed out", () {
+      expect(service.currentUser.value, isNull);
+    });
+
+    test("demo account can log in", () async {
+      final user = await service.signIn("demo@rafiq.app", "rafiq123");
+      expect(user.firstName, "Demo");
+      expect(service.currentUser.value?.email, "demo@rafiq.app");
+    });
+
+    test("wrong password throws AuthException", () {
+      expect(
+        () => service.signIn("demo@rafiq.app", "wrong-pass"),
+        throwsA(isA<AuthException>()),
+      );
+    });
+  });
 }
