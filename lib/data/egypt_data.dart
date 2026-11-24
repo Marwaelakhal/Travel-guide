@@ -72,7 +72,12 @@ final List<Place> allPlaces = [
     area: "El Remaya Square, Giza",
     openingHours:
         "Sun, Mon, Tue, Thu, Fri: 9:00 AM – 6:00 PM\nWed & Sat: 9:00 AM – 9:00 PM",
-    tickets: Tickets(note: "Book on the official GEM ticket site."),
+    tickets: Tickets(
+  foreigners: "600 EGP",
+  foreignersStudent: "300 EGP",
+  egyptians: "40 EGP",
+  egyptiansStudent: "20 EGP",
+),
     bookingUrl: "https://tickets.gem.eg/",
     bookingLabel: "Official GEM tickets",
     mapUrl: "https://maps.app.goo.gl/81w6LRKc44u6ifMZ8?g_st=ic",
