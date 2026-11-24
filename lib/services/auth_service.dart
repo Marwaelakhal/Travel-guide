@@ -48,6 +48,7 @@ abstract class AuthService {
   ValueListenable<AppUser?> get currentUser;
 
   Future<AppUser> signIn(String email, String password);
+  Future<AppUser> signUp(String name, String email, String password);
 }
 
 /// Prototype login: accounts live in memory only (they disappear when the
@@ -80,6 +81,22 @@ class LocalAuthService implements AuthService {
       throw const AuthException("Wrong email or password.");
     }
     return _user.value = account.user;
+  }
+
+  @override
+  Future<AppUser> signUp(String name, String email, String password) async {
+    await _fakeNetwork();
+    final key = email.trim().toLowerCase();
+    if (_accounts.containsKey(key)) {
+      throw const AuthException("An account with this email already exists.");
+    }
+    final user = AppUser(
+      id: "u-${DateTime.now().millisecondsSinceEpoch}",
+      name: name.trim(),
+      email: key,
+    );
+    _accounts[key] = (user: user, password: password);
+    return _user.value = user;
   }
 }
 
