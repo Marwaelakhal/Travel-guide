@@ -49,5 +49,11 @@ void main() {
         throwsA(isA<AuthException>()),
       );
     });
+    test("guest is marked as guest and sign out clears the user", () async {
+      final guest = await service.signInAsGuest();
+      expect(guest.isGuest, isTrue);
+      await service.signOut();
+      expect(service.currentUser.value, isNull);
+    });
   });
 }
