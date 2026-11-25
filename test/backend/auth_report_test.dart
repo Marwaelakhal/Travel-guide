@@ -56,4 +56,18 @@ void main() {
       expect(service.currentUser.value, isNull);
     });
   });
+
+  group("validators", () {
+    test("email", () {
+      expect(validateEmail(""), isNotNull);
+      expect(validateEmail("abc"), isNotNull);
+      expect(validateEmail("a@b.co"), isNull);
+    });
+
+    test("password", () {
+      expect(validatePassword(""), isNotNull);
+      expect(validatePassword("12345"), isNotNull);
+      expect(validatePassword("123456"), isNull);
+    });
+  });
 }
