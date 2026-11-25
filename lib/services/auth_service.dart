@@ -124,3 +124,19 @@ class LocalAuthService implements AuthService {
 
 /// The one auth object the whole app uses. Change this line to switch backend.
 final AuthService auth = LocalAuthService();
+
+/// Simple checks shared by the login form and tests.
+String? validateEmail(String? v) {
+  final s = (v ?? "").trim();
+  if (s.isEmpty) return "Enter your email";
+  if (!RegExp(r"^[^@\s]+@[^@\s]+\.[^@\s]+$").hasMatch(s)) {
+    return "That email doesn't look right";
+  }
+  return null;
+}
+
+String? validatePassword(String? v) {
+  if ((v ?? "").isEmpty) return "Enter your password";
+  if (v!.length < 6) return "At least 6 characters";
+  return null;
+}
