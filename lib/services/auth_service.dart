@@ -49,6 +49,9 @@ abstract class AuthService {
 
   Future<AppUser> signIn(String email, String password);
   Future<AppUser> signUp(String name, String email, String password);
+  Future<AppUser> signInAsGuest();
+  Future<void> sendPasswordReset(String email);
+  Future<void> signOut();
 }
 
 /// Prototype login: accounts live in memory only (they disappear when the
@@ -98,6 +101,25 @@ class LocalAuthService implements AuthService {
     _accounts[key] = (user: user, password: password);
     return _user.value = user;
   }
+
+  @override
+  Future<AppUser> signInAsGuest() async {
+    return _user.value = const AppUser(
+      id: "guest",
+      name: "Traveler",
+      email: "",
+      isGuest: true,
+    );
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    await _fakeNetwork();
+    // Prototype: nothing is sent. Firebase will email a reset link.
+  }
+
+  @override
+  Future<void> signOut() async => _user.value = null;
 }
 
 /// The one auth object the whole app uses. Change this line to switch backend.
