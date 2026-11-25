@@ -304,6 +304,32 @@ final List<Place> allPlaces = [
   ),
     mapUrl: mapsSearch("Abdeen Palace Museum"),
   ),
+    Place(
+    id: "giza-saqqara",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/af/All_Gizah_Pyramids.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    imageCredit: "Photograph by Ricardo Liberato, licensed under CC BY-SA 2.0 via Wikimedia Commons.",
+    name: "Saqqara & the Step Pyramid",
+    city: City.giza,
+    category: "History",
+    emoji: "🔺",
+    about:
+        "The vast burial ground of ancient Memphis and home to the Step Pyramid of Djoser, designed by the architect Imhotep around 2670 BCE and considered the first large stone monument in the world.",
+    area: "Saqqara, Giza Governorate",
+    openingHours: "Daily 8:00 AM - 4:00 PM (last entry 4:00 PM, 3:30 PM in Ramadan)",
+    tickets: Tickets(
+      foreigners: "600 EGP",
+      foreignersStudent: "300 EGP",
+      egyptians: "30 EGP",
+      egyptiansStudent: "10 EGP",
+    ),
+    bookingUrl: egyMonuments,
+    mapUrl: mapsSearch("Step Pyramid of Djoser, Saqqara"),
+    highlights: [
+      "Step Pyramid of Djoser",
+      "Tombs with colourful wall paintings",
+      "Pyramid of Unas and its Pyramid Texts",
+    ],
+  ),
 
   // ---------------------------------------------------------- ALEXANDRIA
   Place(
@@ -590,6 +616,37 @@ final List<Place> allPlaces = [
     bookingLabel: "Tours: luxorandaswan.com",
     mapUrl: mapsSearch("Nubian Village Gharb Soheil Aswan"),
   ),
+    Place(
+    id: "aswan-abu-simbel",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/2/28/Abu_Simbel%2C_Ramesses_Temple%2C_front%2C_Egypt%2C_Oct_2004.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    imageCredit: "Photograph by Przemyslaw \"Blueshade\" Idzkiewicz, licensed under CC BY-SA 2.0 via Wikimedia Commons.",
+    name: "Abu Simbel Temples",
+    city: City.aswan,
+    category: "History",
+    emoji: "🗿",
+    about:
+        "Two rock-cut temples built by Ramesses II, guarded by four colossal seated statues. The whole complex was cut up and moved to higher ground in the 1960s to save it from the rising waters of Lake Nasser.",
+    area: "Abu Simbel, Aswan Governorate",
+    openingHours: "Daily 6:00 AM - 4:00 PM (last entry 4:00 PM)",
+    tickets: Tickets(
+      foreigners: "822 EGP",
+      foreignersStudent: "445.5 EGP",
+      egyptians: "30.5 EGP",
+      egyptiansStudent: "10.5 EGP",
+      note: "On 22 Feb and 22 Oct (sun alignment) foreigners pay 1272 EGP, students 670.5 EGP.",
+    ),
+    bookingUrl: egyMonuments,
+    mapUrl: mapsSearch("Abu Simbel Temples, Aswan"),
+    highlights: [
+      "Great Temple of Ramesses II",
+      "Temple of Nefertari and Hathor",
+      "The sun lighting the inner sanctuary twice a year",
+    ],
+    tips: [
+      "Most visitors come on a day trip from Aswan, so arrive early.",
+    ],
+  ),
+
 ];
 
 // ------------------------------------------------------------ ACTIVITIES
