@@ -299,7 +299,9 @@ final List<Place> allPlaces = [
   foreigners: "100 EGP",
   foreignersStudent: "50 EGP",
   egyptians: "20 EGP",
-  egyptiansStudent: "10 EGP",),
+  egyptiansStudent: "10 EGP",
+  
+  ),
     mapUrl: mapsSearch("Abdeen Palace Museum"),
   ),
 
@@ -316,7 +318,12 @@ final List<Place> allPlaces = [
     about:
         "A 15th-century sea fortress built by Sultan Qaitbay on the exact spot of the ancient Lighthouse of Alexandria, one of the Seven Wonders of the Ancient World. Great sea views from its walls.",
     area: "Eastern Harbour, Anfoushi",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "60 EGP",
+  egyptiansStudent: "30 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Citadel of Qaitbay Alexandria"),
     tips: const ["Go late afternoon for the sunset over the harbour."],
@@ -333,7 +340,13 @@ final List<Place> allPlaces = [
     about:
         "A modern landmark library that revives the spirit of the ancient Library of Alexandria. It includes museums, a planetarium, exhibitions and a stunning reading hall.",
     area: "El Shatby, Corniche",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "150 EGP",
+  foreignersStudent: "20 EGP",
+  egyptians: "10 EGP",
+  egyptiansStudent: "5 EGP",
+  note: "Main Library ticket. The Inclusive ticket (Antiquities and Manuscripts museums too) is 300 EGP foreigners, 50 EGP Egyptians.",
+),
     bookingUrl: "https://www.bibalex.org",
     mapUrl: mapsSearch("Bibliotheca Alexandrina"),
   ),
@@ -349,7 +362,12 @@ final List<Place> allPlaces = [
     about:
         "Underground tombs from the 2nd century AD that mix Egyptian, Greek and Roman art in one place – one of the most unusual archaeological sites in Egypt.",
     area: "Karmouz",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "30 EGP",
+  egyptiansStudent: "10 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Catacombs of Kom El Shoqafa"),
   ),
@@ -365,7 +383,12 @@ final List<Place> allPlaces = [
     about:
         "A giant Roman granite column (about 27 m) standing on the ruins of the Serapeum temple, with sphinxes and underground galleries around it.",
     area: "Karmouz",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "5 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Pompey's Pillar Alexandria"),
   ),
@@ -381,7 +404,12 @@ final List<Place> allPlaces = [
     about:
         "The only Roman amphitheatre found in Egypt, with marble seats, Roman baths and mosaic villas nearby, right in the city centre.",
     area: "Kom El Dikka, near Misr Station",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "10 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Roman Amphitheatre Kom El Dikka"),
   ),
