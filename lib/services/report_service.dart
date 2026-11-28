@@ -39,3 +39,42 @@ class Report {
     "status": status,
   };
 }
+
+/// Any backend (local, Firebase, your own API) implements this.
+abstract class ReportService {
+  /// Saves the report and returns it with its case number.
+  Future<Report> send({
+    required String userId,
+    required String type,
+    required String description,
+  });
+}
+
+/// Prototype: reports are kept in memory only.
+class LocalReportService implements ReportService {
+  final List<Report> _reports = [];
+
+  @override
+  Future<Report> send({
+    required String userId,
+    required String type,
+    required String description,
+  }) async {
+    if (description.trim().isEmpty) {
+      throw ArgumentError("description is empty");
+    }
+    final now = DateTime.now();
+    final report = Report(
+      id: "TP-${now.millisecondsSinceEpoch.toString().substring(7)}",
+      userId: userId,
+      type: type,
+      description: description.trim(),
+      createdAt: now,
+    );
+    _reports.add(report);
+    return report;
+  }
+}
+
+/// The one report service the app uses. Change this line to switch backend.
+final ReportService reports = LocalReportService();
