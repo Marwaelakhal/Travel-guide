@@ -105,5 +105,15 @@ void main() {
         throwsArgumentError,
       );
     });
+    test("myReports lists only this user's reports", () async {
+      final service = LocalReportService();
+      final r = await service.send(
+        userId: "u1",
+        type: "Accident",
+        description: "Car hit my bike",
+      );
+      expect((await service.myReports("u1")).single.id, r.id);
+      expect(await service.myReports("someone-else"), isEmpty);
+    });
   });
 }

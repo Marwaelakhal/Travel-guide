@@ -48,6 +48,9 @@ abstract class ReportService {
     required String type,
     required String description,
   });
+
+  /// Reports sent by this user, newest first.
+  Future<List<Report>> myReports(String userId);
 }
 
 /// Prototype: reports are kept in memory only.
@@ -74,6 +77,10 @@ class LocalReportService implements ReportService {
     _reports.add(report);
     return report;
   }
+
+  @override
+  Future<List<Report>> myReports(String userId) async =>
+      _reports.where((r) => r.userId == userId).toList().reversed.toList();
 }
 
 /// The one report service the app uses. Change this line to switch backend.
