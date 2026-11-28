@@ -2,6 +2,7 @@
 import "package:flutter_test/flutter_test.dart";
 
 import "package:travel_guide/services/auth_service.dart";
+import "package:travel_guide/services/report_service.dart";
 
 void main() {
   group("AppUser", () {
@@ -68,6 +69,19 @@ void main() {
       expect(validatePassword(""), isNotNull);
       expect(validatePassword("12345"), isNotNull);
       expect(validatePassword("123456"), isNull);
+    });
+  });
+  group("Report", () {
+    test("JSON round trip (database format)", () {
+      final r = Report(
+        id: "TP-1",
+        userId: "u1",
+        type: "Accident",
+        description: "Car hit my bike",
+        createdAt: DateTime(2026, 11, 24, 10, 30),
+      );
+      expect(Report.fromJson(r.toJson()).toJson(), r.toJson());
+      expect(r.status, "received");
     });
   });
 }
