@@ -84,4 +84,26 @@ void main() {
       expect(r.status, "received");
     });
   });
+  group("LocalReportService", () {
+    test("send returns a case number", () async {
+      final r = await LocalReportService().send(
+        userId: "u1",
+        type: "Accident",
+        description: "  Car hit my bike  ",
+      );
+      expect(r.id, startsWith("TP-"));
+      expect(r.description, "Car hit my bike");
+    });
+
+    test("empty description is rejected", () {
+      expect(
+        () => LocalReportService().send(
+          userId: "u1",
+          type: "Accident",
+          description: "   ",
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }
