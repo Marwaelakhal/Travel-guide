@@ -72,7 +72,12 @@ final List<Place> allPlaces = [
     area: "El Remaya Square, Giza",
     openingHours:
         "Sun, Mon, Tue, Thu, Fri: 9:00 AM – 6:00 PM\nWed & Sat: 9:00 AM – 9:00 PM",
-    tickets: Tickets(note: "Book on the official GEM ticket site."),
+    tickets: Tickets(
+  foreigners: "600 EGP",
+  foreignersStudent: "300 EGP",
+  egyptians: "40 EGP",
+  egyptiansStudent: "20 EGP",
+),
     bookingUrl: "https://tickets.gem.eg/",
     bookingLabel: "Official GEM tickets",
     mapUrl: "https://maps.app.goo.gl/81w6LRKc44u6ifMZ8?g_st=ic",
@@ -108,7 +113,12 @@ final List<Place> allPlaces = [
         "One of the most famous museums in Egypt, with a large collection of ancient artifacts: statues, jewelry, coffins and objects from different pharaonic periods. Ideal for anyone interested in ancient Egyptian history.",
     area: "Downtown Cairo",
     metro: "Sadat Station (Lines 1 & 2)",
-    tickets: _checkLive,
+    tickets: Tickets(
+      foreigners: "550 EGP",
+      foreignersStudent: "275 EGP",
+      egyptians: "30 EGP",
+      egyptiansStudent: "10 EGP",
+    ),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Egyptian Museum Tahrir Square Cairo"),
   ),
@@ -142,7 +152,12 @@ final List<Place> allPlaces = [
         "A historic fortress built by Saladin in the 12th century and one of Cairo's most important landmarks. Visit the famous Mosque of Muhammad Ali, historical buildings and enjoy panoramic views of Cairo.",
     area: "Islamic Cairo",
     metro: "El-Malek El-Saleh Station (Line 1), then a taxi",
-    tickets: _checkLive,
+    tickets: Tickets(
+      foreigners: "550 EGP",
+      foreignersStudent: "275 EGP",
+      egyptians: "60 EGP",
+      egyptiansStudent: "30 EGP",
+    ),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Saladin Citadel Cairo"),
   ),
@@ -175,7 +190,12 @@ final List<Place> allPlaces = [
         "Presents Egypt's history from prehistoric times through ancient, Islamic and modern periods. Its most famous attraction is the Royal Mummies Hall with the mummies of ancient kings and queens.",
     area: "Fustat, Old Cairo",
     metro: "Mar Girgis Station (Line 1), then a short walk or ride",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "550 EGP",
+  foreignersStudent: "275 EGP",
+  egyptians: "30 EGP",
+  egyptiansStudent: "10 EGP",
+),
     bookingUrl: "https://nmec.gov.eg",
     mapUrl: mapsSearch("National Museum of Egyptian Civilization"),
     highlights: const ["Royal Mummies Hall"],
@@ -193,7 +213,12 @@ final List<Place> allPlaces = [
         "A beautiful green space in the heart of historic Cairo with gardens, walking paths, restaurants and great views of the city's historic mosques and skyline. Perfect for relaxing and watching the sunset.",
     area: "El-Darb El-Ahmar",
     metro: "Bab El Shaaria Station (Line 3), then walk or ride",
-    tickets: _checkLive,
+    tickets: Tickets(
+    foreigners: "50 EGP",
+  egyptians: "30 EGP",
+  egyptiansStudent: "20 EGP",
+  note: "Egyptians pay 50 EGP on Fridays, Saturdays and holidays.",
+),
     mapUrl: mapsSearch("Al-Azhar Park Cairo"),
   ),
   Place(
@@ -227,7 +252,12 @@ final List<Place> allPlaces = [
         "One of the most recognizable landmarks in Egypt. Its observation deck gives panoramic views of Cairo and the Nile – very popular for photography.",
     area: "Zamalek, Gezira Island",
     metro: "Opera Station (Line 2)",
-    tickets: _checkLive,
+    tickets: Tickets(
+    foreigners: "340 EGP",
+    foreignersStudent: "170 EGP",
+    egyptians: "20 EGP",
+    egyptiansStudent: "10 EGP",
+    ),
     mapUrl: mapsSearch("Cairo Tower"),
   ),
   Place(
@@ -244,7 +274,11 @@ final List<Place> allPlaces = [
         "An impressive collection of Islamic artifacts from Egypt and the wider Islamic world: manuscripts, ceramics, metalwork, textiles and architectural decorations.",
     area: "Bab El-Khalq, Downtown Cairo",
     metro: "Mohamed Naguib Station (Line 2)",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "340 EGP",
+  foreignersStudent: "170 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "10 EGP",),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Museum of Islamic Art Cairo"),
   ),
@@ -261,8 +295,40 @@ final List<Place> allPlaces = [
         "A historic royal palace used by Egypt's rulers. Parts of it are now museums showing royal collections, medals, weapons and gifts – a window into Egypt's modern royal history.",
     area: "Abdeen, Downtown Cairo",
     metro: "Mohamed Naguib Station (Line 2)",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "100 EGP",
+  foreignersStudent: "50 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "10 EGP",
+  
+  ),
     mapUrl: mapsSearch("Abdeen Palace Museum"),
+  ),
+    Place(
+    id: "giza-saqqara",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/af/All_Gizah_Pyramids.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    imageCredit: "Photograph by Ricardo Liberato, licensed under CC BY-SA 2.0 via Wikimedia Commons.",
+    name: "Saqqara & the Step Pyramid",
+    city: City.giza,
+    category: "History",
+    emoji: "🔺",
+    about:
+        "The vast burial ground of ancient Memphis and home to the Step Pyramid of Djoser, designed by the architect Imhotep around 2670 BCE and considered the first large stone monument in the world.",
+    area: "Saqqara, Giza Governorate",
+    openingHours: "Daily 8:00 AM - 4:00 PM (last entry 4:00 PM, 3:30 PM in Ramadan)",
+    tickets: Tickets(
+      foreigners: "600 EGP",
+      foreignersStudent: "300 EGP",
+      egyptians: "30 EGP",
+      egyptiansStudent: "10 EGP",
+    ),
+    bookingUrl: egyMonuments,
+    mapUrl: mapsSearch("Step Pyramid of Djoser, Saqqara"),
+    highlights: [
+      "Step Pyramid of Djoser",
+      "Tombs with colourful wall paintings",
+      "Pyramid of Unas and its Pyramid Texts",
+    ],
   ),
 
   // ---------------------------------------------------------- ALEXANDRIA
@@ -278,7 +344,12 @@ final List<Place> allPlaces = [
     about:
         "A 15th-century sea fortress built by Sultan Qaitbay on the exact spot of the ancient Lighthouse of Alexandria, one of the Seven Wonders of the Ancient World. Great sea views from its walls.",
     area: "Eastern Harbour, Anfoushi",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "60 EGP",
+  egyptiansStudent: "30 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Citadel of Qaitbay Alexandria"),
     tips: const ["Go late afternoon for the sunset over the harbour."],
@@ -295,7 +366,13 @@ final List<Place> allPlaces = [
     about:
         "A modern landmark library that revives the spirit of the ancient Library of Alexandria. It includes museums, a planetarium, exhibitions and a stunning reading hall.",
     area: "El Shatby, Corniche",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "150 EGP",
+  foreignersStudent: "20 EGP",
+  egyptians: "10 EGP",
+  egyptiansStudent: "5 EGP",
+  note: "Main Library ticket. The Inclusive ticket (Antiquities and Manuscripts museums too) is 300 EGP foreigners, 50 EGP Egyptians.",
+),
     bookingUrl: "https://www.bibalex.org",
     mapUrl: mapsSearch("Bibliotheca Alexandrina"),
   ),
@@ -311,7 +388,12 @@ final List<Place> allPlaces = [
     about:
         "Underground tombs from the 2nd century AD that mix Egyptian, Greek and Roman art in one place – one of the most unusual archaeological sites in Egypt.",
     area: "Karmouz",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "30 EGP",
+  egyptiansStudent: "10 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Catacombs of Kom El Shoqafa"),
   ),
@@ -327,7 +409,12 @@ final List<Place> allPlaces = [
     about:
         "A giant Roman granite column (about 27 m) standing on the ruins of the Serapeum temple, with sphinxes and underground galleries around it.",
     area: "Karmouz",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "5 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Pompey's Pillar Alexandria"),
   ),
@@ -343,7 +430,12 @@ final List<Place> allPlaces = [
     about:
         "The only Roman amphitheatre found in Egypt, with marble seats, Roman baths and mosaic villas nearby, right in the city centre.",
     area: "Kom El Dikka, near Misr Station",
-    tickets: _checkLive,
+    tickets: Tickets(
+  foreigners: "200 EGP",
+  foreignersStudent: "100 EGP",
+  egyptians: "20 EGP",
+  egyptiansStudent: "10 EGP",
+),
     bookingUrl: egyMonuments,
     mapUrl: mapsSearch("Roman Amphitheatre Kom El Dikka"),
   ),
@@ -524,6 +616,37 @@ final List<Place> allPlaces = [
     bookingLabel: "Tours: luxorandaswan.com",
     mapUrl: mapsSearch("Nubian Village Gharb Soheil Aswan"),
   ),
+    Place(
+    id: "aswan-abu-simbel",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/2/28/Abu_Simbel%2C_Ramesses_Temple%2C_front%2C_Egypt%2C_Oct_2004.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    imageCredit: "Photograph by Przemyslaw \"Blueshade\" Idzkiewicz, licensed under CC BY-SA 2.0 via Wikimedia Commons.",
+    name: "Abu Simbel Temples",
+    city: City.aswan,
+    category: "History",
+    emoji: "🗿",
+    about:
+        "Two rock-cut temples built by Ramesses II, guarded by four colossal seated statues. The whole complex was cut up and moved to higher ground in the 1960s to save it from the rising waters of Lake Nasser.",
+    area: "Abu Simbel, Aswan Governorate",
+    openingHours: "Daily 6:00 AM - 4:00 PM (last entry 4:00 PM)",
+    tickets: Tickets(
+      foreigners: "822 EGP",
+      foreignersStudent: "445.5 EGP",
+      egyptians: "30.5 EGP",
+      egyptiansStudent: "10.5 EGP",
+      note: "On 22 Feb and 22 Oct (sun alignment) foreigners pay 1272 EGP, students 670.5 EGP.",
+    ),
+    bookingUrl: egyMonuments,
+    mapUrl: mapsSearch("Abu Simbel Temples, Aswan"),
+    highlights: [
+      "Great Temple of Ramesses II",
+      "Temple of Nefertari and Hathor",
+      "The sun lighting the inner sanctuary twice a year",
+    ],
+    tips: [
+      "Most visitors come on a day trip from Aswan, so arrive early.",
+    ],
+  ),
+
 ];
 
 // ------------------------------------------------------------ ACTIVITIES
