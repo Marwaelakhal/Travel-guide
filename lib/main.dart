@@ -1,10 +1,10 @@
 import "package:material_ui/material_ui.dart";
 
-import "Frontend/theme.dart";
-import "Frontend/navigation.dart";
-import "Frontend/Screens/login_screen.dart";
-import "Frontend/Screens/home_screen.dart";
-import "Frontend/Screens/explore_screen.dart";
+import "/theme.dart";
+import "navigation.dart";
+import "Screens/login_screen.dart";
+import "Screens/home_screen.dart";
+import "Screens/explore_screen.dart";
 import "services/auth_service.dart";
 
 void main() {
