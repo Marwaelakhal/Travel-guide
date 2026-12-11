@@ -1,6 +1,6 @@
 import "package:flutter/foundation.dart";
 
-import "../models/models.dart";
+import "models/models.dart";
 
 
 class Tabs {

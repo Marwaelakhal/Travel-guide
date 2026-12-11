@@ -2,7 +2,7 @@ import "package:material_ui/material_ui.dart";
 
 import "/services/auth_service.dart";
 import "../theme.dart";
-import "../widgets/figma.dart";
+import "../Widgets/figma.dart";
 import "forgot_password_screen.dart";
 import "sign_up_screen.dart";
 

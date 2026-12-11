@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 
-import "../../data/repository.dart";
-import "../../models/models.dart";
+import "../data/repository.dart";
+import "../models/models.dart";
 import "../navigation.dart";
 import "../theme.dart";
 import "../widgets/common.dart";
