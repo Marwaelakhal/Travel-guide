@@ -1,4 +1,4 @@
-// Data models for Rafiq.
+// Data models for Rihla.
 // Every model has fromJson / toJson so the SAME classes work later
 // with a database (Firebase / Supabase / your own API).
 
