@@ -4,8 +4,8 @@ import "../data/repository.dart";
 import "../models/models.dart";
 import "../navigation.dart";
 import "../theme.dart";
-import "../widgets/common.dart";
-import "../widgets/figma.dart";
+import "../Widgets/common.dart";
+import "../Widgets/figma.dart";
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -152,12 +152,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   padding: EdgeInsets.all(40),
                   child: Center(child: Text("No places match your filters")),
                 ),
-              ...places.map(
-                (p) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PlaceTile(p),
-                ),
-              ),
+              TileGrid(children: [for (final p in places) PlaceTile(p)]),
             ],
           ),
         ),
