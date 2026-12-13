@@ -1,163 +1,195 @@
 import "package:material_ui/material_ui.dart";
 
-import "/models/models.dart";
+import "../data/repository.dart";
+import "../models/models.dart";
+import "../services/auth_service.dart";
 import "../theme.dart";
-import "../Utils/links.dart";
+import "../utils/links.dart";
 import "../Widgets/common.dart";
+import "favorites_screen.dart";
 
-class PlaceDetailsScreen extends StatelessWidget {
+class PlaceDetailsScreen extends StatefulWidget {
   final Place place;
   const PlaceDetailsScreen({super.key, required this.place});
+
+  @override
+  State<PlaceDetailsScreen> createState() => _PlaceDetailsScreenState();
+}
+
+class _PlaceDetailsScreenState extends State<PlaceDetailsScreen> {
+  Place get place => widget.place;
+
+  @override
+  void initState() {
+    super.initState();
+    // Remember it for the "Recently viewed" row on Home.
+    // After the first frame, so Home is not rebuilt while this page builds.
+    Future.microtask(
+      () => repo.markViewed(auth.currentUser.value?.id ?? "guest", place.id),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = place.tickets;
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 280,
-            backgroundColor: cityColor(place.city),
-            foregroundColor: Colors.white,
-            leading: Padding(
-              padding: const EdgeInsets.all(8),
-              child: CircleAvatar(
-                backgroundColor: Colors.black38,
-                child: IconButton(
-                  tooltip: "Back",
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
+      body: PageWidth(
+        max: 960,
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 280,
+              backgroundColor: cityColor(place.city),
+              foregroundColor: Colors.white,
+              leading: Padding(
+                padding: const EdgeInsets.all(8),
+                child: CircleAvatar(
+                  backgroundColor: Colors.black38,
+                  child: IconButton(
+                    tooltip: "Back",
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ),
               ),
-            ),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PlacePhoto(place, radius: 0, emojiSize: 90),
-                  // Soft dark fade at the bottom so the credit is readable.
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.center,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black54],
-                      ),
-                    ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CircleAvatar(
+                    backgroundColor: Colors.black38,
+                    child: FavoriteButton(placeId: place.id),
                   ),
-                  if (place.imageCredit != null)
-                    Positioned(
-                      right: 10,
-                      bottom: 8,
-                      left: 10,
-                      child: Text(
-                        place.imageCredit!,
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 10,
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PlacePhoto(place, radius: 0, emojiSize: 90),
+                    // Soft dark fade at the bottom so the credit is readable.
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.center,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Colors.black54],
                         ),
                       ),
                     ),
+                    if (place.imageCredit != null)
+                      Positioned(
+                        right: 10,
+                        bottom: 8,
+                        left: 10,
+                        child: Text(
+                          place.imageCredit!,
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+              sliver: SliverList.list(
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      Pill("${place.city.emoji} ${place.city.label}"),
+                      Pill(
+                        place.category,
+                        color: const Color(0xFFFFF3D6),
+                        textColor: const Color(0xFF9A6B00),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    place.name,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    place.about,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.5,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  if (place.highlights.isNotEmpty) ...[
+                    const SectionTitle("Highlights"),
+                    ...place.highlights.map((h) => _Bullet(h)),
+                  ],
+                  const SectionTitle("Good to know"),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        children: [
+                          if (place.area != null)
+                            _InfoRow(
+                              Icons.place_outlined,
+                              "Location",
+                              place.area!,
+                            ),
+                          if (place.metro != null)
+                            _InfoRow(
+                              Icons.subway_outlined,
+                              "Nearest metro",
+                              place.metro!,
+                            ),
+                          if (place.openingHours != null)
+                            _InfoRow(
+                              Icons.schedule,
+                              "Opening hours",
+                              place.openingHours!,
+                            ),
+                          if (place.bestTime != null)
+                            _InfoRow(
+                              Icons.wb_sunny_outlined,
+                              "Best time",
+                              place.bestTime!,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!t.isEmpty) ...[
+                    const SectionTitle("Tickets"),
+                    _TicketsCard(t),
+                  ],
+                  if (place.facilities.isNotEmpty) ...[
+                    const SectionTitle("Facilities"),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: place.facilities
+                          .map((f) => Chip(label: Text(f)))
+                          .toList(),
+                    ),
+                  ],
+                  if (place.tips.isNotEmpty) ...[
+                    const SectionTitle("Rihla tips"),
+                    ...place.tips.map((h) => _Bullet(h, icon: "💡")),
+                  ],
                 ],
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
-            sliver: SliverList.list(
-              children: [
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    Pill("${place.city.emoji} ${place.city.label}"),
-                    Pill(
-                      place.category,
-                      color: const Color(0xFFFFF3D6),
-                      textColor: const Color(0xFF9A6B00),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  place.name,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  place.about,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: AppColors.text,
-                  ),
-                ),
-                if (place.highlights.isNotEmpty) ...[
-                  const SectionTitle("Highlights"),
-                  ...place.highlights.map((h) => _Bullet(h)),
-                ],
-                const SectionTitle("Good to know"),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      children: [
-                        if (place.area != null)
-                          _InfoRow(
-                            Icons.place_outlined,
-                            "Location",
-                            place.area!,
-                          ),
-                        if (place.metro != null)
-                          _InfoRow(
-                            Icons.subway_outlined,
-                            "Nearest metro",
-                            place.metro!,
-                          ),
-                        if (place.openingHours != null)
-                          _InfoRow(
-                            Icons.schedule,
-                            "Opening hours",
-                            place.openingHours!,
-                          ),
-                        if (place.bestTime != null)
-                          _InfoRow(
-                            Icons.wb_sunny_outlined,
-                            "Best time",
-                            place.bestTime!,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (!t.isEmpty) ...[
-                  const SectionTitle("Tickets"),
-                  _TicketsCard(t),
-                ],
-                if (place.facilities.isNotEmpty) ...[
-                  const SectionTitle("Facilities"),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: place.facilities
-                        .map((f) => Chip(label: Text(f)))
-                        .toList(),
-                  ),
-                ],
-                if (place.tips.isNotEmpty) ...[
-                  const SectionTitle("Rafiq tips"),
-                  ...place.tips.map((h) => _Bullet(h, icon: "💡")),
-                ],
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomSheet: Container(
         color: Colors.white,
