@@ -3,7 +3,7 @@ import "package:flutter_test/flutter_test.dart";
 
 import "package:travel_guide/data/egypt_data.dart";
 
-import "helpers.dart";
+import "../helpers.dart";
 
 void main() {
   testWidgets("Explore lists every place and search filters them", (
@@ -31,16 +31,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("Popular place card on Home opens its details", (tester) async {
+  testWidgets("Activities tile opens Things to do, SOS tab opens", (
+    tester,
+  ) async {
     await pumpPhone(tester);
-    await tester.scrollUntilVisible(
-      find.text("Popular Places"),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text("Karnak Temple").first);
+    await tester.tap(find.text("Activities"));
     await tester.pumpAndSettle();
-    expect(find.text("Highlights"), findsOneWidget);
+    expect(find.text("Top 5 activities in Egypt"), findsOneWidget);
+    await tester.tap(find.byTooltip("Back"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("SOS"));
+    await tester.pumpAndSettle();
+    expect(find.text("Need help?"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
