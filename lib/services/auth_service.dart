@@ -2,7 +2,7 @@
 import "package:flutter/foundation.dart";
 
 /// What a user is allowed to do.
-/// admin = the Rihla team (you). hotelOwner / restaurantOwner = partners
+/// admin = the Rihla team. hotelOwner / restaurantOwner = partners
 /// who list their business on Rihla and manage it from their dashboard.
 enum UserRole { tourist, admin, hotelOwner, restaurantOwner }
 
@@ -86,22 +86,15 @@ abstract class AuthService {
   Future<void> signOut();
 }
 
-/// Prototype login: accounts live in memory only (they disappear when the
-/// app restarts). Swap for FirebaseAuthService when the database is ready.
+/// Login kept in memory (accounts disappear when the app restarts).
+/// Starts with no accounts; tests can pass some in [accounts].
 class LocalAuthService implements AuthService {
-  final _user = ValueNotifier<AppUser?>(null);
+  LocalAuthService({
+    Map<String, ({AppUser user, String password})> accounts = const {},
+  }) : _accounts = {...accounts};
 
-  // Demo account for trying the app (prototype only).
-  final Map<String, ({AppUser user, String password})> _accounts = {
-    "demo@rafiq.app": (
-      user: const AppUser(
-        id: "u-demo",
-        name: "Demo Traveler",
-        email: "demo@rafiq.app",
-      ),
-      password: "rafiq123",
-    ),
-  };
+  final _user = ValueNotifier<AppUser?>(null);
+  final Map<String, ({AppUser user, String password})> _accounts;
 
   @override
   ValueListenable<AppUser?> get currentUser => _user;
