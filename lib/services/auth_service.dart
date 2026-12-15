@@ -86,7 +86,7 @@ abstract class AuthService {
   Future<void> signOut();
 }
 
-/// Login kept in memory (accounts disappear when the app restarts).
+/// Login kept in memory, used by the tests (the app uses FirebaseAuthService).
 /// Starts with no accounts; tests can pass some in [accounts].
 class LocalAuthService implements AuthService {
   LocalAuthService({
@@ -162,8 +162,8 @@ class LocalAuthService implements AuthService {
   Future<void> signOut() async => _user.value = null;
 }
 
-/// The one auth object the whole app uses. Change this line to switch backend.
-final AuthService auth = LocalAuthService();
+/// The one auth object the whole app uses. main() switches it to Firebase.
+AuthService auth = LocalAuthService();
 
 /// Simple checks shared by the login form and tests.
 String? validateEmail(String? v) {

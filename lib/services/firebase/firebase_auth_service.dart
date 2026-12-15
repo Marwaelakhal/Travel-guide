@@ -1,0 +1,156 @@
+// BACKEND 2 – real accounts with Firebase Authentication. Each account also
+// has a profile in Firestore: users/{uid} = {name, email, role}.
+// Admins are made by the Rihla team: in the Firebase console set the user's
+// "role" field to "admin" (the app never lets anyone pick admin itself).
+import "package:cloud_firestore/cloud_firestore.dart";
+import "package:firebase_auth/firebase_auth.dart";
+import "package:flutter/foundation.dart";
+
+import "../auth_service.dart";
+
+class FirebaseAuthService implements AuthService {
+  FirebaseAuthService(this._auth, this._db) {
+    // Keeps people logged in after a refresh or restart.
+    _auth.authStateChanges().listen((u) async {
+      if (_busy) return; // signIn / signUp set the user themselves
+      if (u == null) {
+        if (_user.value?.isGuest != true) _user.value = null;
+      } else if (_user.value?.id != u.uid) {
+        try {
+          _user.value = await _profile(u);
+        } on FirebaseException {
+          _user.value = null;
+        }
+      }
+    });
+  }
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
+  final _user = ValueNotifier<AppUser?>(null);
+  bool _busy = false;
+
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _db.collection("users");
+
+  @override
+  ValueListenable<AppUser?> get currentUser => _user;
+
+  AppUser _fromDoc(String id, Map<String, dynamic> j) =>
+      AppUser.fromJson({...j, "id": id, "isGuest": false});
+
+  /// Reads the profile; makes a tourist profile if there is none yet.
+  Future<AppUser> _profile(User u) async {
+    final doc = await _users.doc(u.uid).get();
+    if (doc.exists) return _fromDoc(u.uid, doc.data()!);
+    final me = AppUser(
+      id: u.uid,
+      name: u.displayName ?? u.email?.split("@").first ?? "Traveler",
+      email: u.email ?? "",
+    );
+    await _users.doc(u.uid).set(_profileJson(me));
+    return me;
+  }
+
+  Map<String, dynamic> _profileJson(AppUser u) => {
+    "name": u.name,
+    "email": u.email,
+    "role": u.role.name,
+    "createdAt": DateTime.now().toIso8601String(),
+  };
+
+  AuthException _nice(FirebaseException e) => AuthException(switch (e.code) {
+    "invalid-credential" ||
+    "wrong-password" ||
+    "user-not-found" ||
+    "invalid-email" => "Wrong email or password.",
+    "email-already-in-use" => "An account with this email already exists.",
+    "weak-password" => "Choose a stronger password.",
+    "too-many-requests" => "Too many tries. Wait a minute and try again.",
+    "network-request-failed" ||
+    "unavailable" => "No connection. Check your internet and try again.",
+    "requires-recent-login" => "Please log out and in again, then try again.",
+    "operation-not-allowed" =>
+      "Email login is not switched on in Firebase yet.",
+    "permission-denied" => "You are not allowed to do this.",
+    _ => "Something went wrong (${e.code}). Please try again.",
+  });
+
+  @override
+  Future<AppUser> signIn(String email, String password) async {
+    _busy = true;
+    try {
+      final c = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return _user.value = await _profile(c.user!);
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Future<AppUser> signUp(
+    String name,
+    String email,
+    String password, {
+    UserRole role = UserRole.tourist,
+  }) async {
+    if (role == UserRole.admin) {
+      throw const AuthException(
+        "Admin accounts are created by the Rihla team.",
+      );
+    }
+    final problem = validateEmail(email) ?? validatePassword(password);
+    if (problem != null) throw AuthException(problem);
+    _busy = true;
+    try {
+      final c = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      await c.user!.updateDisplayName(name.trim());
+      final me = AppUser(
+        id: c.user!.uid,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        role: role,
+      );
+      await _users.doc(me.id).set(_profileJson(me));
+      return _user.value = me;
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Guests look around without an account; nothing of theirs is saved.
+  @override
+  Future<AppUser> signInAsGuest() async => _user.value = const AppUser(
+    id: "guest",
+    name: "Traveler",
+    email: "",
+    isGuest: true,
+  );
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseException catch (e) {
+      // Don't tell strangers whether an email has an account.
+      if (e.code == "user-not-found" || e.code == "invalid-email") return;
+      throw _nice(e);
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    _user.value = null;
+    if (_auth.currentUser != null) await _auth.signOut();
+  }
+}
