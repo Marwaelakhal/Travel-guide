@@ -1,4 +1,19 @@
+// BACKEND 2 – accounts: log in, sign up, guest, roles.
 import "package:flutter/foundation.dart";
+
+/// What a user is allowed to do.
+/// admin = the Rihla team (you). hotelOwner / restaurantOwner = partners
+/// who list their business on Rihla and manage it from their dashboard.
+enum UserRole { tourist, admin, hotelOwner, restaurantOwner }
+
+extension UserRoleLabel on UserRole {
+  String get label => switch (this) {
+    UserRole.tourist => "Tourist",
+    UserRole.admin => "App admin",
+    UserRole.hotelOwner => "Hotel partner",
+    UserRole.restaurantOwner => "Restaurant partner",
+  };
+}
 
 /// The signed-in person. Same shape will be saved in the database later
 /// (collection "users", document id = [id]).
@@ -7,14 +22,19 @@ class AppUser {
   final String name;
   final String email;
   final bool isGuest;
+  final UserRole role;
 
   const AppUser({
     required this.id,
     required this.name,
     required this.email,
     this.isGuest = false,
+    this.role = UserRole.tourist,
   });
 
+  bool get isAdmin => role == UserRole.admin;
+  bool get isPartner =>
+      role == UserRole.hotelOwner || role == UserRole.restaurantOwner;
   String get firstName => name.trim().split(" ").first;
   String get initial =>
       name.trim().isEmpty ? "?" : name.trim()[0].toUpperCase();
@@ -24,6 +44,10 @@ class AppUser {
     name: j["name"] as String? ?? "",
     email: j["email"] as String? ?? "",
     isGuest: j["isGuest"] as bool? ?? false,
+    role: UserRole.values.firstWhere(
+      (r) => r.name == j["role"],
+      orElse: () => UserRole.tourist,
+    ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +55,7 @@ class AppUser {
     "name": name,
     "email": email,
     "isGuest": isGuest,
+    "role": role.name,
   };
 }
 
@@ -48,7 +73,14 @@ abstract class AuthService {
   ValueListenable<AppUser?> get currentUser;
 
   Future<AppUser> signIn(String email, String password);
-  Future<AppUser> signUp(String name, String email, String password);
+
+  /// [role]: tourist, hotelOwner or restaurantOwner (never admin).
+  Future<AppUser> signUp(
+    String name,
+    String email,
+    String password, {
+    UserRole role = UserRole.tourist,
+  });
   Future<AppUser> signInAsGuest();
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
@@ -76,6 +108,7 @@ class LocalAuthService implements AuthService {
 
   Future<void> _fakeNetwork() =>
       Future.delayed(const Duration(milliseconds: 400));
+
   @override
   Future<AppUser> signIn(String email, String password) async {
     await _fakeNetwork();
@@ -87,16 +120,27 @@ class LocalAuthService implements AuthService {
   }
 
   @override
-  Future<AppUser> signUp(String name, String email, String password) async {
+  Future<AppUser> signUp(
+    String name,
+    String email,
+    String password, {
+    UserRole role = UserRole.tourist,
+  }) async {
     await _fakeNetwork();
+    if (role == UserRole.admin) {
+      throw const AuthException(
+        "Admin accounts are created by the Rihla team.",
+      );
+    }
     final key = email.trim().toLowerCase();
     if (_accounts.containsKey(key)) {
       throw const AuthException("An account with this email already exists.");
     }
     final user = AppUser(
-      id: "u-${DateTime.now().millisecondsSinceEpoch}",
+      id: "u-${DateTime.now().microsecondsSinceEpoch}",
       name: name.trim(),
       email: key,
+      role: role,
     );
     _accounts[key] = (user: user, password: password);
     return _user.value = user;

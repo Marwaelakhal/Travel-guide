@@ -1,0 +1,36 @@
+// BACKEND 2 – roles, email check, delete account and admin tools
+import "package:flutter_test/flutter_test.dart";
+import "package:travel_guide/services/auth_service.dart";
+
+void main() {
+  group("roles", () {
+    test("a new account is a tourist", () async {
+      final u = await LocalAuthService().signUp("Sara", "s@x.co", "secret12");
+      expect(u.role, UserRole.tourist);
+      expect(u.isPartner, isFalse);
+    });
+
+    test("a hotel partner can sign up and the role is saved", () async {
+      final u = await LocalAuthService().signUp(
+        "Karim",
+        "k@x.co",
+        "secret12",
+        role: UserRole.hotelOwner,
+      );
+      expect(u.isPartner, isTrue);
+      expect(AppUser.fromJson(u.toJson()).role, UserRole.hotelOwner);
+    });
+
+    test("nobody can sign up as admin", () {
+      expect(
+        () => LocalAuthService().signUp(
+          "X",
+          "x@x.co",
+          "secret12",
+          role: UserRole.admin,
+        ),
+        throwsA(isA<AuthException>()),
+      );
+    });
+  });
+}
