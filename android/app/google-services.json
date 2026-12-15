@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "606507487320",
+    "project_id": "rafiq-egypt",
+    "storage_bucket": "rafiq-egypt.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:606507487320:android:67763561ef45f32195ba2d",
+        "android_client_info": {
+          "package_name": "com.example.travel_guide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsJ-gpe9YE4KjWr85PSWNd9Kpqq9_u5x8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
