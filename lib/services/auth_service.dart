@@ -132,6 +132,9 @@ class LocalAuthService implements AuthService {
         "Admin accounts are created by the Rihla team.",
       );
     }
+    // The backend checks the rules too, not only the form on the screen.
+    final problem = validateEmail(email) ?? validatePassword(password);
+    if (problem != null) throw AuthException(problem);
     final key = email.trim().toLowerCase();
     if (_accounts.containsKey(key)) {
       throw const AuthException("An account with this email already exists.");
@@ -179,8 +182,12 @@ String? validateEmail(String? v) {
   return null;
 }
 
+/// Password rules: at least 8 characters, with a letter and a number.
 String? validatePassword(String? v) {
-  if ((v ?? "").isEmpty) return "Enter your password";
-  if (v!.length < 6) return "At least 6 characters";
+  final s = v ?? "";
+  if (s.isEmpty) return "Enter your password";
+  if (s.length < 8) return "At least 8 characters";
+  if (!RegExp(r"[A-Za-z]").hasMatch(s)) return "Add at least one letter";
+  if (!RegExp(r"[0-9]").hasMatch(s)) return "Add at least one number";
   return null;
 }

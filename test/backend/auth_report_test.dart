@@ -67,10 +67,13 @@ void main() {
 
     test("password", () {
       expect(validatePassword(""), isNotNull);
-      expect(validatePassword("12345"), isNotNull);
-      expect(validatePassword("123456"), isNull);
+      expect(validatePassword("abc1234"), isNotNull); // too short
+      expect(validatePassword("12345678"), isNotNull); // no letter
+      expect(validatePassword("abcdefgh"), isNotNull); // no number
+      expect(validatePassword("secret12"), isNull);
     });
   });
+
   group("Report", () {
     test("JSON round trip (database format)", () {
       final r = Report(
