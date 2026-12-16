@@ -80,4 +80,13 @@ void main() {
     s.load([_n("1"), _n("2", minute: 5)]);
     expect(s.arrived.value?.id, "2");
   });
+
+  test("mark read lowers the count and is saved", () async {
+    final store = MemoryStore();
+    final s = NoticeService(store: store)
+      ..load([_n("1"), _n("2")], quiet: true);
+    await s.markRead("1");
+    expect(s.unread, 1);
+    expect(store.docs["notifications/1"]?["read"], true);
+  });
 }

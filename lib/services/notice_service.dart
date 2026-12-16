@@ -66,6 +66,18 @@ class Notice {
     "createdAt": createdAt.toIso8601String(),
     "read": read,
   };
+
+  Notice markedRead() => Notice(
+    id: id,
+    to: to,
+    from: from,
+    kind: kind,
+    title: title,
+    body: body,
+    refId: refId,
+    createdAt: createdAt,
+    read: true,
+  );
 }
 
 class NoticeService {
@@ -131,6 +143,18 @@ class NoticeService {
       await store?.put("notifications", n.id, n.toJson());
     } catch (e) {
       debugPrint("Rihla: notice not sent: $e");
+    }
+  }
+
+  Future<void> markRead(String id) async {
+    final n = _all[id];
+    if (n == null || n.read) return;
+    _all[id] = n.markedRead();
+    changes.value++;
+    try {
+      await store?.put("notifications", id, _all[id]!.toJson());
+    } catch (e) {
+      debugPrint("Rihla: can't mark notice read: $e");
     }
   }
 }
