@@ -1,4 +1,4 @@
-// BACKEND – roles, admin actions, report status, places, favorites,
+import "package:travel_guide/Utils/opening_hours.dart";// BACKEND – roles, admin actions, report status, places, favorites,
 // recently viewed, opening hours and home content.
 import "package:flutter_test/flutter_test.dart";
 
@@ -10,7 +10,7 @@ import "package:travel_guide/models/models.dart";
 import "package:travel_guide/services/auth_service.dart";
 import "package:travel_guide/services/live_service.dart";
 import "package:travel_guide/services/report_service.dart";
-import "package:travel_guide/utils/opening_hours.dart";
+
 
 void main() {
   group("roles", () {
