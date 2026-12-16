@@ -1,6 +1,7 @@
 // BACKEND – incident reports sent from the SOS / Report screen.
 // The screen only calls `reports.send(...)` and `reports.myReports(...)`;
 // how and where reports are stored is decided here.
+import "data_store.dart";
 
 /// One incident report. Same shape will be saved in the database
 /// (collection "reports", document id = [id]).
@@ -53,9 +54,17 @@ abstract class ReportService {
   Future<List<Report>> myReports(String userId);
 }
 
-/// Prototype: reports are kept in memory only.
+/// Rules and a working copy in memory; every report is saved through
+/// [store] (Firebase in the app, nothing in tests).
 class LocalReportService implements ReportService {
-  final List<Report> _reports = [];
+  LocalReportService({this.store});
+  final DataStore? store;
+  List<Report> _reports = [];
+
+  /// Replace the working copy with what the database sent (FirebaseSync).
+  void loadReports(Iterable<Report> list) {
+    _reports = [...list]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  }
 
   @override
   Future<Report> send({
@@ -68,12 +77,13 @@ class LocalReportService implements ReportService {
     }
     final now = DateTime.now();
     final report = Report(
-      id: "TP-${now.millisecondsSinceEpoch.toString().substring(7)}",
+      id: "TP-${now.microsecondsSinceEpoch.toString().substring(9)}",
       userId: userId,
       type: type,
       description: description.trim(),
       createdAt: now,
     );
+    await store?.put("reports", report.id, report.toJson());
     _reports.add(report);
     return report;
   }
@@ -83,5 +93,5 @@ class LocalReportService implements ReportService {
       _reports.where((r) => r.userId == userId).toList().reversed.toList();
 }
 
-/// The one report service the app uses. Change this line to switch backend.
-final ReportService reports = LocalReportService();
+/// The one report service the app uses. main() connects it to Firebase.
+ReportService reports = LocalReportService();
