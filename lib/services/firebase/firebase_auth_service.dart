@@ -39,17 +39,21 @@ class FirebaseAuthService implements AuthService {
   AppUser _fromDoc(String id, Map<String, dynamic> j) =>
       AppUser.fromJson({...j, "id": id, "isGuest": false});
 
+  /// The profile plus whether the email is confirmed (Firebase Auth knows).
+  AppUser _withAuth(AppUser me, User u) =>
+      me.withEmailVerified(u.emailVerified);
+
   /// Reads the profile; makes a tourist profile if there is none yet.
   Future<AppUser> _profile(User u) async {
     final doc = await _users.doc(u.uid).get();
-    if (doc.exists) return _fromDoc(u.uid, doc.data()!);
+    if (doc.exists) return _withAuth(_fromDoc(u.uid, doc.data()!), u);
     final me = AppUser(
       id: u.uid,
       name: u.displayName ?? u.email?.split("@").first ?? "Traveler",
       email: u.email ?? "",
     );
     await _users.doc(u.uid).set(_profileJson(me));
-    return me;
+    return _withAuth(me, u);
   }
 
   Map<String, dynamic> _profileJson(AppUser u) => {
@@ -118,8 +122,15 @@ class FirebaseAuthService implements AuthService {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         role: role,
+        emailVerified: false,
       );
       await _users.doc(me.id).set(_profileJson(me));
+      // The link that proves the email is real (needed to book or list).
+      try {
+        await c.user!.sendEmailVerification();
+      } on FirebaseException catch (e) {
+        debugPrint("Rihla: verification email not sent: ${e.code}");
+      }
       return _user.value = me;
     } on FirebaseException catch (e) {
       throw _nice(e);
@@ -144,6 +155,35 @@ class FirebaseAuthService implements AuthService {
     } on FirebaseException catch (e) {
       // Don't tell strangers whether an email has an account.
       if (e.code == "user-not-found" || e.code == "invalid-email") return;
+      throw _nice(e);
+    }
+  }
+
+  @override
+  Future<void> sendVerificationEmail() async {
+    final u = _auth.currentUser;
+    if (u == null || u.emailVerified) return;
+    try {
+      await u.sendEmailVerification();
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    }
+  }
+
+  @override
+  Future<bool> checkEmailVerified() async {
+    final u = _auth.currentUser;
+    final me = _user.value;
+    if (u == null || me == null) return false;
+    try {
+      await u.reload();
+      final fresh = _auth.currentUser!;
+      if (!fresh.emailVerified) return false;
+      // New login token, so the security rules see the confirmed email too.
+      await fresh.getIdToken(true);
+      _user.value = me.withEmailVerified(true);
+      return true;
+    } on FirebaseException catch (e) {
       throw _nice(e);
     }
   }

@@ -24,13 +24,21 @@ class AppUser {
   final bool isGuest;
   final UserRole role;
 
+  /// false until the person opens the link in the email we sent them.
+  /// Not saved in the profile: Firebase Authentication knows it.
+  final bool emailVerified;
+
   const AppUser({
     required this.id,
     required this.name,
     required this.email,
     this.isGuest = false,
     this.role = UserRole.tourist,
+    this.emailVerified = true,
   });
+
+  /// Signed in with an account whose email isn't confirmed yet.
+  bool get mustVerifyEmail => !isGuest && !emailVerified;
 
   bool get isAdmin => role == UserRole.admin;
   bool get isPartner =>
@@ -38,6 +46,15 @@ class AppUser {
   String get firstName => name.trim().split(" ").first;
   String get initial =>
       name.trim().isEmpty ? "?" : name.trim()[0].toUpperCase();
+
+  AppUser withEmailVerified(bool verified) => AppUser(
+    id: id,
+    name: name,
+    email: email,
+    isGuest: isGuest,
+    role: role,
+    emailVerified: verified,
+  );
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
     id: j["id"] as String,
@@ -84,6 +101,12 @@ abstract class AuthService {
   Future<AppUser> signInAsGuest();
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
+
+  /// Sends (again) the link that confirms the signed-in person's email.
+  Future<void> sendVerificationEmail();
+
+  /// Checks whether the link was opened; updates [currentUser] if it was.
+  Future<bool> checkEmailVerified();
 }
 
 /// Login kept in memory, used by the tests (the app uses FirebaseAuthService).
@@ -160,6 +183,13 @@ class LocalAuthService implements AuthService {
 
   @override
   Future<void> signOut() async => _user.value = null;
+
+  // Test accounts count as confirmed.
+  @override
+  Future<void> sendVerificationEmail() async {}
+
+  @override
+  Future<bool> checkEmailVerified() async => true;
 }
 
 /// The one auth object the whole app uses. main() switches it to Firebase.

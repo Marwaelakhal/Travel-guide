@@ -33,4 +33,17 @@ void main() {
       );
     });
   });
+
+  test("an account must confirm its email, a guest doesn't", () {
+    const u = AppUser(
+      id: "1",
+      name: "A",
+      email: "a@x.co",
+      emailVerified: false,
+    );
+    expect(u.mustVerifyEmail, isTrue);
+    expect(u.withEmailVerified(true).mustVerifyEmail, isFalse);
+    const guest = AppUser(id: "guest", name: "T", email: "", isGuest: true);
+    expect(guest.mustVerifyEmail, isFalse);
+  });
 }
