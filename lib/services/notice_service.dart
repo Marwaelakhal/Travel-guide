@@ -157,6 +157,12 @@ class NoticeService {
       debugPrint("Rihla: can't mark notice read: $e");
     }
   }
+
+  Future<void> markAllRead() async {
+    for (final n in mine.where((n) => !n.read)) {
+      await markRead(n.id);
+    }
+  }
 }
 
 /// The app's notices (Firebase is plugged in by main()).

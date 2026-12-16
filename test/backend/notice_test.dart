@@ -89,4 +89,10 @@ void main() {
     expect(s.unread, 1);
     expect(store.docs["notifications/1"]?["read"], true);
   });
+
+  test("mark all as read", () async {
+    final s = NoticeService()..load([_n("1"), _n("2")], quiet: true);
+    await s.markAllRead();
+    expect(s.unread, 0);
+  });
 }
