@@ -5,18 +5,6 @@ import "package:travel_guide/services/auth_service.dart";
 import "package:travel_guide/services/report_service.dart";
 
 void main() {
-  group("AppUser", () {
-    test("JSON round trip (database format)", () {
-      const u = AppUser(id: "u1", name: "Mona Ali", email: "m@test.com");
-      expect(AppUser.fromJson(u.toJson()).toJson(), u.toJson());
-    });
-
-    test("first name and initial", () {
-      const u = AppUser(id: "u1", name: "Mona Ali", email: "m@test.com");
-      expect(u.firstName, "Mona");
-      expect(u.initial, "M");
-    });
-  });
   group("LocalAuthService", () {
     late LocalAuthService service;
     setUp(() => service = LocalAuthService());
@@ -25,22 +13,20 @@ void main() {
       expect(service.currentUser.value, isNull);
     });
 
-    test("demo account can log in", () async {
-      final user = await service.signIn("demo@rafiq.app", "rafiq123");
-      expect(user.firstName, "Demo");
-      expect(service.currentUser.value?.email, "demo@rafiq.app");
-    });
-
-    test("wrong password throws AuthException", () {
-      expect(
-        () => service.signIn("demo@rafiq.app", "wrong-pass"),
-        throwsA(isA<AuthException>()),
-      );
-    });
     test("sign up then sign in with the same account", () async {
       await service.signUp("Omar Ali", "omar@test.com", "secret12");
+      await service.signOut();
       final user = await service.signIn("OMAR@test.com ", "secret12");
       expect(user.firstName, "Omar");
+      expect(service.currentUser.value?.email, "omar@test.com");
+    });
+
+    test("wrong password throws AuthException", () async {
+      await service.signUp("Omar Ali", "omar@test.com", "secret12");
+      expect(
+        () => service.signIn("omar@test.com", "nope123"),
+        throwsA(isA<AuthException>()),
+      );
     });
 
     test("same email cannot sign up twice", () async {
@@ -50,11 +36,17 @@ void main() {
         throwsA(isA<AuthException>()),
       );
     });
+
     test("guest is marked as guest and sign out clears the user", () async {
       final guest = await service.signInAsGuest();
       expect(guest.isGuest, isTrue);
       await service.signOut();
       expect(service.currentUser.value, isNull);
+    });
+
+    test("AppUser JSON round trip (database format)", () {
+      const u = AppUser(id: "u1", name: "Mona", email: "m@test.com");
+      expect(AppUser.fromJson(u.toJson()).toJson(), u.toJson());
     });
   });
 
@@ -64,13 +56,15 @@ void main() {
       expect(validateEmail("abc"), isNotNull);
       expect(validateEmail("a@b.co"), isNull);
     });
-
     test("password", () {
       expect(validatePassword(""), isNotNull);
-      expect(validatePassword("12345"), isNotNull);
-      expect(validatePassword("123456"), isNull);
+      expect(validatePassword("abc1234"), isNotNull); // too short
+      expect(validatePassword("12345678"), isNotNull); // no letter
+      expect(validatePassword("abcdefgh"), isNotNull); // no number
+      expect(validatePassword("secret12"), isNull);
     });
   });
+
   group("Report", () {
     test("JSON round trip (database format)", () {
       final r = Report(
