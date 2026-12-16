@@ -46,4 +46,12 @@ void main() {
     const guest = AppUser(id: "guest", name: "T", email: "", isGuest: true);
     expect(guest.mustVerifyEmail, isFalse);
   });
+
+  test("a deleted account can't log in again", () async {
+    final s = LocalAuthService();
+    await s.signUp("Sara", "s@x.co", "secret12");
+    await s.deleteAccount();
+    expect(s.currentUser.value, isNull);
+    expect(() => s.signIn("s@x.co", "secret12"), throwsA(isA<AuthException>()));
+  });
 }

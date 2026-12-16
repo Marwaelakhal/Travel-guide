@@ -193,4 +193,21 @@ class FirebaseAuthService implements AuthService {
     _user.value = null;
     if (_auth.currentUser != null) await _auth.signOut();
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    final u = _auth.currentUser;
+    if (u == null) {
+      _user.value = null;
+      return;
+    }
+    try {
+      await _db.collection("userData").doc(u.uid).delete();
+      await _users.doc(u.uid).delete();
+      await u.delete();
+      _user.value = null;
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    }
+  }
 }

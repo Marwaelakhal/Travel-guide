@@ -1,4 +1,4 @@
-// BACKEND 2 – accounts: log in, sign up, guest, roles.
+// BACKEND 2 – accounts: log in, sign up, guest, roles, delete account.
 import "package:flutter/foundation.dart";
 
 /// What a user is allowed to do.
@@ -107,6 +107,9 @@ abstract class AuthService {
 
   /// Checks whether the link was opened; updates [currentUser] if it was.
   Future<bool> checkEmailVerified();
+
+  /// Removes the signed-in account and signs out (required by the App Store).
+  Future<void> deleteAccount();
 }
 
 /// Login kept in memory, used by the tests (the app uses FirebaseAuthService).
@@ -190,6 +193,14 @@ class LocalAuthService implements AuthService {
 
   @override
   Future<bool> checkEmailVerified() async => true;
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _user.value;
+    if (user == null) return;
+    _accounts.remove(user.email);
+    _user.value = null;
+  }
 }
 
 /// The one auth object the whole app uses. main() switches it to Firebase.
