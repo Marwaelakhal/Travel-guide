@@ -1,4 +1,4 @@
-// BACKEND 2 – accounts: log in, sign up, guest, roles, delete account.
+// BACKEND 2 – accounts: log in, sign up, guest, roles (admin), delete account.
 import "package:flutter/foundation.dart";
 
 /// What a user is allowed to do.
@@ -46,6 +46,15 @@ class AppUser {
   String get firstName => name.trim().split(" ").first;
   String get initial =>
       name.trim().isEmpty ? "?" : name.trim()[0].toUpperCase();
+
+  AppUser withRole(UserRole newRole) => AppUser(
+    id: id,
+    name: name,
+    email: email,
+    isGuest: isGuest,
+    role: newRole,
+    emailVerified: emailVerified,
+  );
 
   AppUser withEmailVerified(bool verified) => AppUser(
     id: id,
@@ -110,6 +119,12 @@ abstract class AuthService {
 
   /// Removes the signed-in account and signs out (required by the App Store).
   Future<void> deleteAccount();
+
+  /// Admin only: every registered account.
+  Future<List<AppUser>> listUsers();
+
+  /// Admin only: change what a user is allowed to do.
+  Future<AppUser> setRole(String userId, UserRole role);
 }
 
 /// Login kept in memory, used by the tests (the app uses FirebaseAuthService).
@@ -127,6 +142,12 @@ class LocalAuthService implements AuthService {
 
   Future<void> _fakeNetwork() =>
       Future.delayed(const Duration(milliseconds: 400));
+
+  void _requireAdmin() {
+    if (_user.value?.isAdmin != true) {
+      throw const AuthException("Only an admin can do this.");
+    }
+  }
 
   @override
   Future<AppUser> signIn(String email, String password) async {
@@ -200,6 +221,28 @@ class LocalAuthService implements AuthService {
     if (user == null) return;
     _accounts.remove(user.email);
     _user.value = null;
+  }
+
+  @override
+  Future<List<AppUser>> listUsers() async {
+    _requireAdmin();
+    return _accounts.values.map((a) => a.user).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  @override
+  Future<AppUser> setRole(String userId, UserRole role) async {
+    _requireAdmin();
+    final entry = _accounts.entries.firstWhere(
+      (e) => e.value.user.id == userId,
+      orElse: () => throw const AuthException("No user with that id."),
+    );
+    if (entry.value.user.id == _user.value!.id && role != UserRole.admin) {
+      throw const AuthException("You can't remove your own admin role.");
+    }
+    final updated = entry.value.user.withRole(role);
+    _accounts[entry.key] = (user: updated, password: entry.value.password);
+    return updated;
   }
 }
 

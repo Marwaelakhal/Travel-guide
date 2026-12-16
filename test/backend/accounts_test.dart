@@ -54,4 +54,40 @@ void main() {
     expect(s.currentUser.value, isNull);
     expect(() => s.signIn("s@x.co", "secret12"), throwsA(isA<AuthException>()));
   });
+
+  group("admin", () {
+    const admin = AppUser(
+      id: "a1",
+      name: "Admin",
+      email: "admin@x.co",
+      role: UserRole.admin,
+    );
+    late LocalAuthService s;
+    setUp(
+      () => s = LocalAuthService(
+        accounts: {"admin@x.co": (user: admin, password: "secret12")},
+      ),
+    );
+
+    test("sees every account and changes a role", () async {
+      final sara = await s.signUp("Sara", "s@x.co", "secret12");
+      await s.signIn("admin@x.co", "secret12");
+      expect((await s.listUsers()).length, 2);
+      final updated = await s.setRole(sara.id, UserRole.hotelOwner);
+      expect(updated.role, UserRole.hotelOwner);
+    });
+
+    test("other users are refused", () async {
+      await s.signUp("Sara", "s@x.co", "secret12");
+      expect(() => s.listUsers(), throwsA(isA<AuthException>()));
+    });
+
+    test("an admin can't remove their own admin role", () async {
+      await s.signIn("admin@x.co", "secret12");
+      expect(
+        () => s.setRole("a1", UserRole.tourist),
+        throwsA(isA<AuthException>()),
+      );
+    });
+  });
 }

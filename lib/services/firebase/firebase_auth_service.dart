@@ -80,6 +80,12 @@ class FirebaseAuthService implements AuthService {
     _ => "Something went wrong (${e.code}). Please try again.",
   });
 
+  void _requireAdmin() {
+    if (_user.value?.isAdmin != true) {
+      throw const AuthException("Only an admin can do this.");
+    }
+  }
+
   @override
   Future<AppUser> signIn(String email, String password) async {
     _busy = true;
@@ -206,6 +212,33 @@ class FirebaseAuthService implements AuthService {
       await _users.doc(u.uid).delete();
       await u.delete();
       _user.value = null;
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    }
+  }
+
+  @override
+  Future<List<AppUser>> listUsers() async {
+    _requireAdmin();
+    try {
+      final q = await _users.get();
+      return [for (final d in q.docs) _fromDoc(d.id, d.data())]
+        ..sort((a, b) => a.name.compareTo(b.name));
+    } on FirebaseException catch (e) {
+      throw _nice(e);
+    }
+  }
+
+  @override
+  Future<AppUser> setRole(String userId, UserRole role) async {
+    _requireAdmin();
+    if (userId == _user.value!.id && role != UserRole.admin) {
+      throw const AuthException("You can't remove your own admin role.");
+    }
+    try {
+      await _users.doc(userId).update({"role": role.name});
+      final d = await _users.doc(userId).get();
+      return _fromDoc(userId, d.data()!);
     } on FirebaseException catch (e) {
       throw _nice(e);
     }
