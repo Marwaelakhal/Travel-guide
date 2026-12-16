@@ -3,6 +3,9 @@
 // (notifications/{id}) and shown live with a bell and a pop-up message.
 // The security rules check that the sender is really part of the booking,
 // business, review or report a notification is about.
+import "package:flutter/foundation.dart";
+
+import "data_store.dart";
 
 /// What a notification is about (the rules check each kind differently).
 abstract final class NoticeKind {
@@ -64,3 +67,44 @@ class Notice {
     "read": read,
   };
 }
+
+class NoticeService {
+  /// Saves (Firebase in the app). null = memory only (tests).
+  NoticeService({this.store});
+
+  final DataStore? store;
+  int _seq = 0;
+
+  /// Sends a notice. A failed notice never breaks the booking or form that
+  /// sent it, so errors are only logged.
+  Future<void> send({
+    required String from,
+    required String to,
+    required String kind,
+    required String title,
+    required String body,
+    required String refId,
+  }) async {
+    if (to.isEmpty || to == from || to == "guest" || from == "guest") return;
+    final n = Notice(
+      id: "N-${DateTime.now().microsecondsSinceEpoch}-${_seq++}",
+      to: to,
+      from: from,
+      kind: kind,
+      title: title,
+      body: body.length > 300 ? "${body.substring(0, 297)}…" : body,
+      refId: refId,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    try {
+      await store?.put("notifications", n.id, n.toJson());
+    } catch (e) {
+      debugPrint("Rihla: notice not sent: $e");
+    }
+  }
+}
+
+/// The app's notices (Firebase is plugged in by main()).
+NoticeService notices = NoticeService();

@@ -1,6 +1,21 @@
 // BACKEND 2 – Notifications
 import "package:flutter_test/flutter_test.dart";
+import "package:travel_guide/services/data_store.dart";
 import "package:travel_guide/services/notice_service.dart";
+
+/// Keeps what would be saved in Firestore.
+class MemoryStore implements DataStore {
+  final docs = <String, Map<String, dynamic>>{};
+  @override
+  Future<void> put(
+    String collection,
+    String id,
+    Map<String, dynamic> data,
+  ) async => docs["$collection/$id"] = data;
+  @override
+  Future<void> remove(String collection, String id) async =>
+      docs.remove("$collection/$id");
+}
 
 Notice _n(String id, {int minute = 0}) => Notice(
   id: id,
@@ -18,5 +33,38 @@ void main() {
     final n = _n("1");
     expect(Notice.fromJson(n.toJson()).toJson(), n.toJson());
     expect(n.read, isFalse);
+  });
+
+  test("send saves who, what and about which booking", () async {
+    final store = MemoryStore();
+    await NoticeService(store: store).send(
+      from: "tourist",
+      to: "hotel",
+      kind: NoticeKind.booking,
+      title: "New booking request",
+      body: "Sara: Double room",
+      refId: "BK-1",
+    );
+    final saved = store.docs.values.single;
+    expect(saved["to"], "hotel");
+    expect(saved["from"], "tourist");
+    expect(saved["refId"], "BK-1");
+    expect(saved["read"], false);
+  });
+
+  test("never sent to yourself or a guest", () async {
+    final store = MemoryStore();
+    final s = NoticeService(store: store);
+    for (final to in ["a", "guest"]) {
+      await s.send(
+        from: "a",
+        to: to,
+        kind: NoticeKind.booking,
+        title: "t",
+        body: "",
+        refId: "x",
+      );
+    }
+    expect(store.docs, isEmpty);
   });
 }
