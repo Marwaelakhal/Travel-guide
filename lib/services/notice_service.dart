@@ -79,6 +79,9 @@ class NoticeService {
   /// Goes up whenever the list changes (the bell listens to it).
   final changes = ValueNotifier<int>(0);
 
+  /// The newest notice that arrived live (for the pop-up message).
+  final arrived = ValueNotifier<Notice?>(null);
+
   /// My notices, newest first.
   List<Notice> get mine =>
       _all.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -86,10 +89,18 @@ class NoticeService {
   int get unread => _all.values.where((n) => !n.read).length;
 
   /// Replace the list with what the database sent (FirebaseSync).
-  void load(Iterable<Notice> list) {
+  /// [quiet] = the first load after login: no pop-up for old notices.
+  void load(Iterable<Notice> list, {bool quiet = false}) {
+    final fresh = {for (final n in list) n.id: n};
+    if (!quiet) {
+      final added =
+          fresh.values.where((n) => !n.read && !_all.containsKey(n.id)).toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      if (added.isNotEmpty) arrived.value = added.first;
+    }
     _all
       ..clear()
-      ..addAll({for (final n in list) n.id: n});
+      ..addAll(fresh);
     changes.value++;
   }
 

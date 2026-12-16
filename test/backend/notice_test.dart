@@ -69,8 +69,15 @@ void main() {
   });
 
   test("newest first, with the number of unread", () {
-    final s = NoticeService()..load([_n("1"), _n("2", minute: 5)]);
+    final s = NoticeService()..load([_n("1"), _n("2", minute: 5)], quiet: true);
     expect(s.mine.first.id, "2");
     expect(s.unread, 2);
+  });
+
+  test("first load is quiet; a new one later pops up", () {
+    final s = NoticeService()..load([_n("1")], quiet: true);
+    expect(s.arrived.value, isNull);
+    s.load([_n("1"), _n("2", minute: 5)]);
+    expect(s.arrived.value?.id, "2");
   });
 }
