@@ -9,7 +9,7 @@ import "package:travel_guide/models/business.dart";
 import "package:travel_guide/models/models.dart";
 import "package:travel_guide/services/auth_service.dart";
 import "package:travel_guide/services/business_service.dart";
-import "package:travel_guide/utils/arabic_match.dart";
+import "package:travel_guide/Utils/arabic_match.dart";
 
 const tourist = AppUser(id: "t1", name: "Tom", email: "t@x.co");
 const guest = AppUser(id: "guest", name: "Traveler", email: "", isGuest: true);
