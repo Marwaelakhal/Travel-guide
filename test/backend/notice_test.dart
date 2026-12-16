@@ -95,4 +95,11 @@ void main() {
     await s.markAllRead();
     expect(s.unread, 0);
   });
+
+  test("log out forgets the notices", () {
+    final s = NoticeService()..load([_n("1")]);
+    s.clear();
+    expect(s.mine, isEmpty);
+    expect(s.arrived.value, isNull);
+  });
 }

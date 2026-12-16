@@ -116,6 +116,13 @@ class NoticeService {
     changes.value++;
   }
 
+  /// Signed out: forget everything (the next login starts fresh).
+  void clear() {
+    _all.clear();
+    arrived.value = null;
+    changes.value++;
+  }
+
   /// Sends a notice. A failed notice never breaks the booking or form that
   /// sent it, so errors are only logged.
   Future<void> send({
