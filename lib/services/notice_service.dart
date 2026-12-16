@@ -73,7 +73,25 @@ class NoticeService {
   NoticeService({this.store});
 
   final DataStore? store;
+  final _all = <String, Notice>{};
   int _seq = 0;
+
+  /// Goes up whenever the list changes (the bell listens to it).
+  final changes = ValueNotifier<int>(0);
+
+  /// My notices, newest first.
+  List<Notice> get mine =>
+      _all.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  int get unread => _all.values.where((n) => !n.read).length;
+
+  /// Replace the list with what the database sent (FirebaseSync).
+  void load(Iterable<Notice> list) {
+    _all
+      ..clear()
+      ..addAll({for (final n in list) n.id: n});
+    changes.value++;
+  }
 
   /// Sends a notice. A failed notice never breaks the booking or form that
   /// sent it, so errors are only logged.

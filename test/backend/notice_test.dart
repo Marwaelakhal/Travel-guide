@@ -67,4 +67,10 @@ void main() {
     }
     expect(store.docs, isEmpty);
   });
+
+  test("newest first, with the number of unread", () {
+    final s = NoticeService()..load([_n("1"), _n("2", minute: 5)]);
+    expect(s.mine.first.id, "2");
+    expect(s.unread, 2);
+  });
 }
