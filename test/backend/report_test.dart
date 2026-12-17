@@ -1,5 +1,6 @@
 // BACKEND 2 – Reports: saving, admin inbox, status and notices
 import "package:flutter_test/flutter_test.dart";
+import "package:travel_guide/services/auth_service.dart";
 import "package:travel_guide/services/data_store.dart";
 import "package:travel_guide/services/notice_service.dart";
 import "package:travel_guide/services/report_service.dart";
@@ -61,5 +62,27 @@ void main() {
     final sent = store.docs.values.single;
     expect(sent["to"], adminInbox);
     expect(sent["refId"], r.id);
+  });
+
+  test("the user gets a notice when the status changes", () async {
+    const admin = AppUser(
+      id: "a1",
+      name: "Admin",
+      email: "admin@x.co",
+      role: UserRole.admin,
+    );
+    auth = LocalAuthService(
+      accounts: {"admin@x.co": (user: admin, password: "secret12")},
+    );
+    await auth.signIn("admin@x.co", "secret12");
+    final s = LocalReportService();
+    final r = await _send(s);
+    final store = MemoryStore();
+    notices = NoticeService(store: store);
+    await s.updateStatus(r.id, "closed");
+    await Future<void>.delayed(Duration.zero);
+    final sent = store.docs.values.single;
+    expect(sent["to"], "u1");
+    expect(sent["title"], contains("closed"));
   });
 }

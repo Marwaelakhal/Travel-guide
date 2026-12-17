@@ -3,6 +3,7 @@
 // how and where reports are stored is decided here.
 import "dart:async";
 
+import "auth_service.dart";
 import "data_store.dart";
 import "notice_service.dart";
 
@@ -139,6 +140,21 @@ class LocalReportService implements ReportService {
     );
     await store?.put("reports", updated.id, updated.toJson());
     _reports[i] = updated;
+    final admin = auth.currentUser.value?.id;
+    if (admin != null && status != old.status) {
+      unawaited(
+        notices.send(
+          from: admin,
+          to: old.userId,
+          kind: NoticeKind.report,
+          refId: old.id,
+          title: status == "closed"
+              ? "Your report ${old.id} is closed"
+              : "Your report ${old.id} is being reviewed",
+          body: "${old.type}: ${old.description}",
+        ),
+      );
+    }
     return updated;
   }
 }
