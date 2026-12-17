@@ -91,4 +91,18 @@ void main() {
     );
     expect(img.decodeImage((await fresh.load(link))!)!.width, 40);
   });
+
+  test("after a connection error the photo is tried again", () async {
+    final store = MemoryStore();
+    final link = await LocalPhotoService(store: store)
+        .upload("hotel", _photo(40, 30));
+    var online = false;
+    final s = LocalPhotoService(
+      fetch: (id) async =>
+          online ? store.docs["images/$id"] : throw Exception("offline"),
+    );
+    expect(await s.load(link), isNull);
+    online = true;
+    expect(await s.load(link), isNotNull);
+  });
 }

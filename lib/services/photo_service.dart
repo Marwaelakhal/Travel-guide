@@ -94,8 +94,14 @@ class LocalPhotoService implements PhotoService {
     if (!isUploadedPhoto(url)) return Future.value(null);
     final id = url.substring(photoPrefix.length);
     return _cache.putIfAbsent(id, () async {
-      final data = (await fetch?.call(id))?["data"];
-      return data is String ? base64Decode(data) : null;
+      try {
+        final data = (await fetch?.call(id))?["data"];
+        return data is String ? base64Decode(data) : null;
+      } catch (e) {
+        _cache.remove(id); // try again next time
+        debugPrint("Rihla: can't load photo $id: $e");
+        return null;
+      }
     });
   }
 }
