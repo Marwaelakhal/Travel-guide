@@ -52,6 +52,9 @@ abstract class ReportService {
 
   /// Reports sent by this user, newest first.
   Future<List<Report>> myReports(String userId);
+
+  /// Admin inbox: every report, newest first.
+  Future<List<Report>> allReports();
 }
 
 /// Rules and a working copy in memory; every report is saved through
@@ -91,6 +94,9 @@ class LocalReportService implements ReportService {
   @override
   Future<List<Report>> myReports(String userId) async =>
       _reports.where((r) => r.userId == userId).toList().reversed.toList();
+
+  @override
+  Future<List<Report>> allReports() async => _reports.reversed.toList();
 }
 
 /// The one report service the app uses. main() connects it to Firebase.

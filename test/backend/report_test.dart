@@ -32,4 +32,12 @@ void main() {
     final s = LocalReportService()..loadReports([r]);
     expect((await s.myReports("u1")).single.id, r.id);
   });
+
+  test("the admin sees the reports of every user", () async {
+    final s = LocalReportService();
+    await _send(s);
+    await s.send(userId: "u2", type: "Scam", description: "Wrong price");
+    final all = await s.allReports();
+    expect(all.map((r) => r.userId), ["u2", "u1"]); // newest first
+  });
 }
