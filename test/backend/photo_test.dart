@@ -1,11 +1,29 @@
 // BACKEND 2 – Photo upload
+import "dart:typed_data";
+
 import "package:flutter_test/flutter_test.dart";
+import "package:image/image.dart" as img;
 import "package:travel_guide/services/photo_service.dart";
+
+Uint8List _photo(int width, int height) =>
+    Uint8List.fromList(img.encodePng(img.Image(width: width, height: height)));
 
 void main() {
   test("an uploaded photo is told apart from a web link", () {
     expect(isUploadedPhoto("${photoPrefix}1"), isTrue);
     expect(isUploadedPhoto("https://example.com/a.jpg"), isFalse);
     expect(isUploadedPhoto(null), isFalse);
+  });
+
+  test("a photo is turned into a JPEG", () {
+    final out = shrinkPhoto(_photo(40, 30));
+    expect(img.decodeJpg(out)!.width, 40);
+  });
+
+  test("a file that isn't a photo is refused", () {
+    expect(
+      () => shrinkPhoto(Uint8List.fromList([1, 2, 3, 4])),
+      throwsA(isA<PhotoException>()),
+    );
   });
 }
