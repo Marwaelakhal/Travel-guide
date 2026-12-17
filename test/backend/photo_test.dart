@@ -51,4 +51,11 @@ void main() {
     expect(img.decodeImage((await s.load(link))!)!.width, 40);
     expect(await s.load("https://example.com/a.jpg"), isNull);
   });
+
+  test("guests can't upload", () {
+    expect(
+      () => LocalPhotoService().upload("guest", _photo(40, 30)),
+      throwsA(isA<PhotoException>()),
+    );
+  });
 }

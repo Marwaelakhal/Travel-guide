@@ -60,6 +60,9 @@ class LocalPhotoService implements PhotoService {
 
   @override
   Future<String> upload(String ownerId, Uint8List bytes) async {
+    if (ownerId.isEmpty || ownerId == "guest") {
+      throw const PhotoException("Log in to upload photos.");
+    }
     final small = await compute(shrinkPhoto, bytes);
     final id = "img-${DateTime.now().microsecondsSinceEpoch}-${_seq++}";
     _cache[id] = Future.value(small);
