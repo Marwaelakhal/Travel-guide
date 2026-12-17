@@ -19,11 +19,20 @@ class PhotoException implements Exception {
   String toString() => message;
 }
 
-/// Turns a picked photo into a JPEG.
+/// The longest side of a saved photo.
+const maxPhotoSide = 1280;
+
+/// Makes a photo small enough to save.
 Uint8List shrinkPhoto(Uint8List bytes) {
   final photo = img.decodeImage(bytes);
   if (photo == null) {
     throw const PhotoException("This file is not a photo. Pick a JPG or PNG.");
   }
-  return img.encodeJpg(photo, quality: 80);
+  final big = photo.width > maxPhotoSide || photo.height > maxPhotoSide;
+  final resized = !big
+      ? photo
+      : photo.width >= photo.height
+      ? img.copyResize(photo, width: maxPhotoSide)
+      : img.copyResize(photo, height: maxPhotoSide);
+  return img.encodeJpg(resized, quality: 80);
 }

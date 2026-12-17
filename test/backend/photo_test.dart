@@ -26,4 +26,9 @@ void main() {
       throwsA(isA<PhotoException>()),
     );
   });
+
+  test("a big photo is made smaller, wide or tall", () {
+    expect(img.decodeImage(shrinkPhoto(_photo(3000, 2000)))!.width, 1280);
+    expect(img.decodeImage(shrinkPhoto(_photo(2000, 3000)))!.height, 1280);
+  });
 }
