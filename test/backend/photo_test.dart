@@ -43,4 +43,12 @@ void main() {
     expect(out.length, lessThanOrEqualTo(maxPhotoBytes));
     expect(img.decodeImage(out)!.width, lessThan(1280));
   });
+
+  test("upload gives a link that loads the photo", () async {
+    final s = LocalPhotoService();
+    final link = await s.upload("hotel", _photo(40, 30));
+    expect(isUploadedPhoto(link), isTrue);
+    expect(img.decodeImage((await s.load(link))!)!.width, 40);
+    expect(await s.load("https://example.com/a.jpg"), isNull);
+  });
 }
