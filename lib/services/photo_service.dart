@@ -2,8 +2,12 @@
 // Firebase's free plan has no file storage, so each photo is made small
 // (at most 1280 px, JPEG) and saved in Firestore: images/{id}. A listing keeps
 // the link "rafiq-img:{id}" in its imageUrl, next to normal https:// links.
+import "dart:convert";
+
 import "package:flutter/foundation.dart";
 import "package:image/image.dart" as img;
+
+import "data_store.dart";
 
 /// Start of the link to a photo uploaded to Rihla.
 const photoPrefix = "rafiq-img:";
@@ -55,6 +59,10 @@ abstract class PhotoService {
 }
 
 class LocalPhotoService implements PhotoService {
+  /// Saves (Firebase in the app). null = memory only (tests).
+  LocalPhotoService({this.store});
+
+  final DataStore? store;
   final _cache = <String, Future<Uint8List?>>{};
   int _seq = 0;
 
@@ -65,6 +73,16 @@ class LocalPhotoService implements PhotoService {
     }
     final small = await compute(shrinkPhoto, bytes);
     final id = "img-${DateTime.now().microsecondsSinceEpoch}-${_seq++}";
+    try {
+      await store?.put("images", id, {
+        "id": id,
+        "ownerId": ownerId,
+        "data": base64Encode(small),
+        "createdAt": DateTime.now().toIso8601String(),
+      });
+    } on SaveException catch (e) {
+      throw PhotoException(e.message);
+    }
     _cache[id] = Future.value(small);
     return "$photoPrefix$id";
   }

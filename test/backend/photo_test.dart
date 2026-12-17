@@ -4,7 +4,22 @@ import "dart:typed_data";
 
 import "package:flutter_test/flutter_test.dart";
 import "package:image/image.dart" as img;
+import "package:travel_guide/services/data_store.dart";
 import "package:travel_guide/services/photo_service.dart";
+
+/// Keeps what would be saved in Firestore.
+class MemoryStore implements DataStore {
+  final docs = <String, Map<String, dynamic>>{};
+  @override
+  Future<void> put(
+    String collection,
+    String id,
+    Map<String, dynamic> data,
+  ) async => docs["$collection/$id"] = data;
+  @override
+  Future<void> remove(String collection, String id) async =>
+      docs.remove("$collection/$id");
+}
 
 Uint8List _photo(int width, int height) =>
     Uint8List.fromList(img.encodePng(img.Image(width: width, height: height)));
@@ -57,5 +72,12 @@ void main() {
       () => LocalPhotoService().upload("guest", _photo(40, 30)),
       throwsA(isA<PhotoException>()),
     );
+  });
+
+  test("an uploaded photo is saved with its owner", () async {
+    final store = MemoryStore();
+    await LocalPhotoService(store: store).upload("hotel", _photo(40, 30));
+    expect(store.docs.keys.single, startsWith("images/"));
+    expect(store.docs.values.single["ownerId"], "hotel");
   });
 }
