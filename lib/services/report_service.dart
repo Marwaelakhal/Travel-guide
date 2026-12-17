@@ -1,7 +1,10 @@
 // BACKEND – incident reports sent from the SOS / Report screen.
 // The screen only calls `reports.send(...)` and `reports.myReports(...)`;
 // how and where reports are stored is decided here.
+import "dart:async";
+
 import "data_store.dart";
+import "notice_service.dart";
 
 /// One incident report. Same shape will be saved in the database
 /// (collection "reports", document id = [id]).
@@ -94,6 +97,17 @@ class LocalReportService implements ReportService {
     );
     await store?.put("reports", report.id, report.toJson());
     _reports.add(report);
+    // Tell the Rihla team (guests have no account to send from).
+    unawaited(
+      notices.send(
+        from: userId,
+        to: adminInbox,
+        kind: NoticeKind.report,
+        refId: report.id,
+        title: "New safety report: $type",
+        body: report.description,
+      ),
+    );
     return report;
   }
 

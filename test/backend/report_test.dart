@@ -1,6 +1,7 @@
 // BACKEND 2 – Reports: saving, admin inbox, status and notices
 import "package:flutter_test/flutter_test.dart";
 import "package:travel_guide/services/data_store.dart";
+import "package:travel_guide/services/notice_service.dart";
 import "package:travel_guide/services/report_service.dart";
 
 /// Keeps what would be saved in Firestore.
@@ -21,6 +22,8 @@ Future<Report> _send(LocalReportService s) =>
     s.send(userId: "u1", type: "Accident", description: "Car hit my bike");
 
 void main() {
+  tearDown(() => notices = NoticeService());
+
   test("a report is saved in the database", () async {
     final store = MemoryStore();
     final r = await _send(LocalReportService(store: store));
@@ -48,5 +51,15 @@ void main() {
     expect((await s.updateStatus(r.id, "closed")).status, "closed");
     expect(() => s.updateStatus(r.id, "received"), throwsArgumentError);
     expect(() => s.updateStatus(r.id, "lost"), throwsArgumentError);
+  });
+
+  test("the team gets a notice about a new report", () async {
+    final store = MemoryStore();
+    notices = NoticeService(store: store);
+    final r = await _send(LocalReportService());
+    await Future<void>.delayed(Duration.zero);
+    final sent = store.docs.values.single;
+    expect(sent["to"], adminInbox);
+    expect(sent["refId"], r.id);
   });
 }
