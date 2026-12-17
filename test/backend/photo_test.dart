@@ -80,4 +80,15 @@ void main() {
     expect(store.docs.keys.single, startsWith("images/"));
     expect(store.docs.values.single["ownerId"], "hotel");
   });
+
+  test("a photo is loaded back from the database", () async {
+    final store = MemoryStore();
+    final link = await LocalPhotoService(store: store)
+        .upload("hotel", _photo(40, 30));
+    // A fresh app (empty cache) reads it from the saved document.
+    final fresh = LocalPhotoService(
+      fetch: (id) async => store.docs["images/$id"],
+    );
+    expect(img.decodeImage((await fresh.load(link))!)!.width, 40);
+  });
 }

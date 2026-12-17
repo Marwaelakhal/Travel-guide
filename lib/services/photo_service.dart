@@ -59,10 +59,12 @@ abstract class PhotoService {
 }
 
 class LocalPhotoService implements PhotoService {
-  /// Saves (Firebase in the app). null = memory only (tests).
-  LocalPhotoService({this.store});
+  /// [store] saves (Firebase in the app); [fetch] reads one saved photo.
+  /// Both null = memory only (tests).
+  LocalPhotoService({this.store, this.fetch});
 
   final DataStore? store;
+  final Future<Map<String, dynamic>?> Function(String id)? fetch;
   final _cache = <String, Future<Uint8List?>>{};
   int _seq = 0;
 
@@ -91,7 +93,10 @@ class LocalPhotoService implements PhotoService {
   Future<Uint8List?> load(String url) {
     if (!isUploadedPhoto(url)) return Future.value(null);
     final id = url.substring(photoPrefix.length);
-    return _cache[id] ?? Future.value(null);
+    return _cache.putIfAbsent(id, () async {
+      final data = (await fetch?.call(id))?["data"];
+      return data is String ? base64Decode(data) : null;
+    });
   }
 }
 
