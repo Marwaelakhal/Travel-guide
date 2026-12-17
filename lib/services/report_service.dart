@@ -41,6 +41,9 @@ class Report {
   };
 }
 
+/// The steps a report goes through, in order. A report only moves forward.
+const reportStatuses = ["received", "in_review", "closed"];
+
 /// Any backend (local, Firebase, your own API) implements this.
 abstract class ReportService {
   /// Saves the report and returns it with its case number.
@@ -55,6 +58,9 @@ abstract class ReportService {
 
   /// Admin inbox: every report, newest first.
   Future<List<Report>> allReports();
+
+  /// Moves a report to its next step (received -> in_review -> closed).
+  Future<Report> updateStatus(String reportId, String status);
 }
 
 /// Rules and a working copy in memory; every report is saved through
@@ -97,6 +103,30 @@ class LocalReportService implements ReportService {
 
   @override
   Future<List<Report>> allReports() async => _reports.reversed.toList();
+
+  @override
+  Future<Report> updateStatus(String reportId, String status) async {
+    if (!reportStatuses.contains(status)) {
+      throw ArgumentError("unknown status: $status");
+    }
+    final i = _reports.indexWhere((r) => r.id == reportId);
+    if (i == -1) throw ArgumentError("no report with id $reportId");
+    final old = _reports[i];
+    if (reportStatuses.indexOf(status) < reportStatuses.indexOf(old.status)) {
+      throw ArgumentError("a report cannot go back to \"$status\"");
+    }
+    final updated = Report(
+      id: old.id,
+      userId: old.userId,
+      type: old.type,
+      description: old.description,
+      createdAt: old.createdAt,
+      status: status,
+    );
+    await store?.put("reports", updated.id, updated.toJson());
+    _reports[i] = updated;
+    return updated;
+  }
 }
 
 /// The one report service the app uses. main() connects it to Firebase.

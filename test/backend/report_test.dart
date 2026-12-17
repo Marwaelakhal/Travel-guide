@@ -40,4 +40,13 @@ void main() {
     final all = await s.allReports();
     expect(all.map((r) => r.userId), ["u2", "u1"]); // newest first
   });
+
+  test("a report moves forward, never back", () async {
+    final s = LocalReportService();
+    final r = await _send(s);
+    expect((await s.updateStatus(r.id, "in_review")).status, "in_review");
+    expect((await s.updateStatus(r.id, "closed")).status, "closed");
+    expect(() => s.updateStatus(r.id, "received"), throwsArgumentError);
+    expect(() => s.updateStatus(r.id, "lost"), throwsArgumentError);
+  });
 }
