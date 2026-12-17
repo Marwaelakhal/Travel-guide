@@ -19,20 +19,29 @@ class PhotoException implements Exception {
   String toString() => message;
 }
 
-/// The longest side of a saved photo.
-const maxPhotoSide = 1280;
+/// Saved photos must stay under Firestore's 1 MB per document.
+const maxPhotoBytes = 650 * 1024;
 
-/// Makes a photo small enough to save.
+/// Makes a photo small enough to save: shrinks it step by step until it fits.
 Uint8List shrinkPhoto(Uint8List bytes) {
   final photo = img.decodeImage(bytes);
   if (photo == null) {
     throw const PhotoException("This file is not a photo. Pick a JPG or PNG.");
   }
-  final big = photo.width > maxPhotoSide || photo.height > maxPhotoSide;
-  final resized = !big
-      ? photo
-      : photo.width >= photo.height
-      ? img.copyResize(photo, width: maxPhotoSide)
-      : img.copyResize(photo, height: maxPhotoSide);
-  return img.encodeJpg(resized, quality: 80);
+  for (final (size, quality) in const [
+    (1280, 80),
+    (1024, 72),
+    (800, 65),
+    (640, 60),
+  ]) {
+    final big = photo.width > size || photo.height > size;
+    final resized = !big
+        ? photo
+        : photo.width >= photo.height
+        ? img.copyResize(photo, width: size)
+        : img.copyResize(photo, height: size);
+    final out = img.encodeJpg(resized, quality: quality);
+    if (out.length <= maxPhotoBytes) return out;
+  }
+  throw const PhotoException("This photo is too big. Try another one.");
 }

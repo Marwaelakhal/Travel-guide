@@ -1,4 +1,5 @@
 // BACKEND 2 – Photo upload
+import "dart:math";
 import "dart:typed_data";
 
 import "package:flutter_test/flutter_test.dart";
@@ -30,5 +31,16 @@ void main() {
   test("a big photo is made smaller, wide or tall", () {
     expect(img.decodeImage(shrinkPhoto(_photo(3000, 2000)))!.width, 1280);
     expect(img.decodeImage(shrinkPhoto(_photo(2000, 3000)))!.height, 1280);
+  });
+
+  test("a photo full of detail still fits in the database", () {
+    final random = Random(1);
+    final busy = img.Image(width: 1400, height: 1400);
+    for (final p in busy) {
+      p.setRgb(random.nextInt(256), random.nextInt(256), random.nextInt(256));
+    }
+    final out = shrinkPhoto(Uint8List.fromList(img.encodePng(busy)));
+    expect(out.length, lessThanOrEqualTo(maxPhotoBytes));
+    expect(img.decodeImage(out)!.width, lessThan(1280));
   });
 }
