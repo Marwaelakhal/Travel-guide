@@ -6,12 +6,13 @@ TestCard card(
   String number, {
   int month = 12,
   int? year,
+  String cvc = "123",
   String name = "Tom",
 }) => TestCard(
   number: number,
   expMonth: month,
   expYear: year ?? DateTime.now().year + 2,
-  cvc: "123",
+  cvc: cvc,
   name: name,
 );
 
@@ -40,5 +41,10 @@ void main() {
 
   test("the expiry month must be 1 to 12", () {
     expect(testCardProblem(card("4242424242424242", month: 13)), isNotNull);
+  });
+
+  test("the CVC must be 3 digits", () {
+    expect(testCardProblem(card("4242424242424242", cvc: "12")), isNotNull);
+    expect(testCardProblem(card("4242424242424242", cvc: "12a")), isNotNull);
   });
 }

@@ -49,5 +49,6 @@ String? testCardProblem(TestCard c, {DateTime? now}) {
   if (lastDay.isBefore(DateTime(today.year, today.month, today.day))) {
     return "This card has expired.";
   }
+  if (!RegExp(r"^\d{3}$").hasMatch(c.cvc)) return "CVC is 3 digits.";
   return null;
 }
