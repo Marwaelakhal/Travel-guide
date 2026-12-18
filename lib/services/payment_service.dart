@@ -4,6 +4,15 @@
 // (only the last 4 digits of the test card, to show on the booking).
 // Later this can be swapped for a real provider (Paymob / Stripe) behind the
 // same [PaymentGateway].
+import "dart:math";
+
+/// Thrown with a message that is safe to show on screen.
+class PaymentException implements Exception {
+  final String message;
+  const PaymentException(this.message);
+  @override
+  String toString() => message;
+}
 
 /// What the test card does when charged.
 enum TestCardResult { approved, declined, noFunds }
@@ -52,3 +61,41 @@ String? testCardProblem(TestCard c, {DateTime? now}) {
   if (!RegExp(r"^\d{3}$").hasMatch(c.cvc)) return "CVC is 3 digits.";
   return null;
 }
+
+/// A finished (test) payment.
+class PaymentReceipt {
+  final String ref;
+  final int amount;
+  final String last4;
+  final String brand;
+  const PaymentReceipt(this.ref, this.amount, this.last4, this.brand);
+}
+
+/// Any payment provider implements this.
+abstract class PaymentGateway {
+  Future<PaymentReceipt> charge(TestCard card, int amount);
+}
+
+/// Pretends to be a payment company (a short wait, then approve / decline).
+class TestPaymentGateway implements PaymentGateway {
+  TestPaymentGateway({this.delay = const Duration(milliseconds: 900)});
+  final Duration delay;
+  final _random = Random();
+
+  String _ref() =>
+      "TEST-${List.generate(8, (_) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[_random.nextInt(32)]).join()}";
+
+  @override
+  Future<PaymentReceipt> charge(TestCard card, int amount) async {
+    final problem = testCardProblem(card);
+    if (problem != null) throw PaymentException(problem);
+    await Future<void>.delayed(delay);
+    if (testCards[card.number]!.result != TestCardResult.approved) {
+      throw const PaymentException("Card declined.");
+    }
+    return PaymentReceipt(_ref(), amount, card.last4, card.brand);
+  }
+}
+
+/// The app's payments: test mode for now.
+PaymentGateway payments = TestPaymentGateway();

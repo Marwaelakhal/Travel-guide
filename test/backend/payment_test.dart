@@ -17,6 +17,8 @@ TestCard card(
 );
 
 void main() {
+  final gateway = TestPaymentGateway(delay: Duration.zero);
+
   test("a test card shows its brand and last 4 digits", () {
     final c = card("4242 4242 4242 4242");
     expect(c.number, "4242424242424242");
@@ -46,5 +48,12 @@ void main() {
   test("the CVC must be 3 digits", () {
     expect(testCardProblem(card("4242424242424242", cvc: "12")), isNotNull);
     expect(testCardProblem(card("4242424242424242", cvc: "12a")), isNotNull);
+  });
+
+  test("a good card gives a test receipt", () async {
+    final r = await gateway.charge(card("4242424242424242"), 500);
+    expect(r.ref, startsWith("TEST-"));
+    expect(r.amount, 500);
+    expect(r.last4, "4242");
   });
 }
