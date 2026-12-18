@@ -38,10 +38,16 @@ class TestCard {
 }
 
 /// Why this card can't be used, or null if it's fine.
-String? testCardProblem(TestCard c) {
+String? testCardProblem(TestCard c, {DateTime? now}) {
+  final today = now ?? DateTime.now();
   if (c.name.trim().isEmpty) return "Enter the name on the card.";
   if (!testCards.containsKey(c.number)) {
     return "Test mode: use one of the test cards shown (no real cards).";
+  }
+  if (c.expMonth < 1 || c.expMonth > 12) return "Check the expiry month.";
+  final lastDay = DateTime(c.expYear, c.expMonth + 1, 0);
+  if (lastDay.isBefore(DateTime(today.year, today.month, today.day))) {
+    return "This card has expired.";
   }
   return null;
 }

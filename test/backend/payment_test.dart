@@ -2,10 +2,15 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:travel_guide/services/payment_service.dart";
 
-TestCard card(String number, {String name = "Tom"}) => TestCard(
+TestCard card(
+  String number, {
+  int month = 12,
+  int? year,
+  String name = "Tom",
+}) => TestCard(
   number: number,
-  expMonth: 12,
-  expYear: DateTime.now().year + 2,
+  expMonth: month,
+  expYear: year ?? DateTime.now().year + 2,
   cvc: "123",
   name: name,
 );
@@ -25,5 +30,15 @@ void main() {
 
   test("the name on the card is needed", () {
     expect(testCardProblem(card("4242424242424242", name: " ")), isNotNull);
+  });
+
+  test("an expired card is refused", () {
+    final c = card("4242424242424242", month: 6, year: 2030);
+    expect(testCardProblem(c, now: DateTime(2030, 6, 30)), isNull);
+    expect(testCardProblem(c, now: DateTime(2030, 7, 1)), contains("expired"));
+  });
+
+  test("the expiry month must be 1 to 12", () {
+    expect(testCardProblem(card("4242424242424242", month: 13)), isNotNull);
   });
 }
