@@ -74,6 +74,7 @@ class PaymentReceipt {
 /// Any payment provider implements this.
 abstract class PaymentGateway {
   Future<PaymentReceipt> charge(TestCard card, int amount);
+  Future<void> refund(String ref, int amount);
 }
 
 /// Pretends to be a payment company (a short wait, then approve / decline).
@@ -104,6 +105,10 @@ class TestPaymentGateway implements PaymentGateway {
         return PaymentReceipt(_ref(), amount, card.last4, card.brand);
     }
   }
+
+  @override
+  Future<void> refund(String ref, int amount) =>
+      Future<void>.delayed(delay ~/ 3);
 }
 
 /// The app's payments: test mode for now.

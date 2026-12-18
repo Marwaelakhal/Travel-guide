@@ -74,4 +74,9 @@ void main() {
       throwsA(predicate((e) => "$e".contains("Not enough money"))),
     );
   });
+
+  test("a payment can be refunded", () async {
+    final r = await gateway.charge(card("5555555555554444"), 500);
+    await expectLater(gateway.refund(r.ref, r.amount), completes);
+  });
 }
