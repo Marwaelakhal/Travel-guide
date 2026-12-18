@@ -79,4 +79,9 @@ void main() {
     final r = await gateway.charge(card("5555555555554444"), 500);
     await expectLater(gateway.refund(r.ref, r.amount), completes);
   });
+
+  test("deposit is 20% rounded up", () {
+    expect(depositFor(3240), 648);
+    expect(depositFor(101), 21);
+  });
 }

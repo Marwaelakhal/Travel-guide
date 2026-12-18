@@ -113,3 +113,6 @@ class TestPaymentGateway implements PaymentGateway {
 
 /// The app's payments: test mode for now.
 PaymentGateway payments = TestPaymentGateway();
+
+/// Hotel deposit: 20% of the total, rounded up to a whole pound.
+int depositFor(int total) => (total * 0.2).ceil();
