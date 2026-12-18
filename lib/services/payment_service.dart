@@ -89,6 +89,7 @@ class TestPaymentGateway implements PaymentGateway {
   Future<PaymentReceipt> charge(TestCard card, int amount) async {
     final problem = testCardProblem(card);
     if (problem != null) throw PaymentException(problem);
+    if (amount <= 0) throw const PaymentException("Nothing to pay.");
     await Future<void>.delayed(delay);
     if (testCards[card.number]!.result != TestCardResult.approved) {
       throw const PaymentException("Card declined.");

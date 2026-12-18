@@ -56,4 +56,11 @@ void main() {
     expect(r.amount, 500);
     expect(r.last4, "4242");
   });
+
+  test("an empty payment is refused", () {
+    expect(
+      () => gateway.charge(card("4242424242424242"), 0),
+      throwsA(isA<PaymentException>()),
+    );
+  });
 }
