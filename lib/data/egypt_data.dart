@@ -5,6 +5,7 @@
 // ============================================================
 
 import "../models/models.dart";
+import "culture_places.dart" show culturePlaces;
 
 const String egyMonuments = "https://egymonuments.com";
 const String touristPoliceNumber = "126";
@@ -16,7 +17,7 @@ String mapsSearch(String q) =>
 
 const _checkLive = Tickets(note: "Check the live price before you go.");
 
-final List<Place> allPlaces = [
+final List<Place> _basePlaces = [
   // ---------------------------------------------------------- GIZA
   const Place(
     id: "giza-pyramids",
@@ -647,6 +648,15 @@ final List<Place> allPlaces = [
     ],
   ),
 
+];
+
+final List<Place> allPlaces = [
+  ..._basePlaces,
+  ...culturePlaces.where(
+    (place) => !_basePlaces.any(
+      (existing) => existing.id == place.id,
+    ),
+  ),
 ];
 
 // ------------------------------------------------------------ ACTIVITIES
