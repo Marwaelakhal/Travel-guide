@@ -91,10 +91,18 @@ class TestPaymentGateway implements PaymentGateway {
     if (problem != null) throw PaymentException(problem);
     if (amount <= 0) throw const PaymentException("Nothing to pay.");
     await Future<void>.delayed(delay);
-    if (testCards[card.number]!.result != TestCardResult.approved) {
-      throw const PaymentException("Card declined.");
+    switch (testCards[card.number]!.result) {
+      case TestCardResult.declined:
+        throw const PaymentException(
+          "Card declined (test card). Try 4242 4242 4242 4242.",
+        );
+      case TestCardResult.noFunds:
+        throw const PaymentException(
+          "Not enough money on the card (test card). Try another card.",
+        );
+      case TestCardResult.approved:
+        return PaymentReceipt(_ref(), amount, card.last4, card.brand);
     }
-    return PaymentReceipt(_ref(), amount, card.last4, card.brand);
   }
 }
 

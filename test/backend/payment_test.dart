@@ -63,4 +63,15 @@ void main() {
       throwsA(isA<PaymentException>()),
     );
   });
+
+  test("a declined card stops the payment and says why", () {
+    expect(
+      () => gateway.charge(card("4000000000000002"), 500),
+      throwsA(predicate((e) => "$e".contains("declined"))),
+    );
+    expect(
+      () => gateway.charge(card("4000000000009995"), 500),
+      throwsA(predicate((e) => "$e".contains("Not enough money"))),
+    );
+  });
 }
