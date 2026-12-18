@@ -2,6 +2,7 @@
 import "package:flutter_test/flutter_test.dart";
 
 import "../fixtures/sample_data.dart";
+import "../fixtures/partner_sample_data.dart";
 
 import "package:travel_guide/data/home_content.dart";
 import "package:travel_guide/data/repository.dart";
