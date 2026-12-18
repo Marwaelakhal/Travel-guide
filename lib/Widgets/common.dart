@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 
-import "/models/models.dart";
-import "../Screens/place_details_screen.dart";
+import "../models/models.dart";
+import "../screens/place_details_screen.dart";
 import "../theme.dart";
 
 Color cityColor(City c) => const {
@@ -125,11 +125,9 @@ class PlacePhoto extends StatelessWidget {
               width: width,
               height: height,
               fit: BoxFit.cover,
-              // On web, still show photos from sites that block canvas use.
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              loadingBuilder: (_, child, progress) =>
+              loadingBuilder: (context, child, progress) =>
                   progress == null ? child : fallback,
-              errorBuilder: (_, _, _) => fallback,
+              errorBuilder: (context, error, stackTrace) => fallback,
             ),
     );
   }
@@ -198,4 +196,85 @@ class PlaceTile extends StatelessWidget {
       ),
     );
   }
+}
+
+// ------------------------------------------------------------ big screens
+/// Screens at least this wide (tablet, laptop, desktop) get the wide layout.
+const wideBreakpoint = 800.0;
+
+/// On big screens keeps a page at a comfortable width, centred. Phones (and
+/// anything narrower than [max]) are unchanged.
+/// The Rihla logo: the round gold medallion.
+class RihlaLogo extends StatelessWidget {
+  final double size;
+  const RihlaLogo({super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    "assets/brand/medallion.png",
+    width: size,
+    height: size,
+    semanticLabel: "Rihla",
+  );
+}
+
+class PageWidth extends StatelessWidget {
+  final double max;
+  final Widget child;
+  const PageWidth({super.key, this.max = 1100, required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth <= max) return child;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: max,
+          height: box.maxHeight.isFinite ? box.maxHeight : null,
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Cards in one column on phones, and side by side (2, 3…) on big screens.
+class TileGrid extends StatelessWidget {
+  final List<Widget> children;
+
+  /// Narrowest a card may get before the grid drops a column.
+  final double minTileWidth;
+  final double gap;
+  const TileGrid({
+    super.key,
+    required this.children,
+    this.minTileWidth = 340,
+    this.gap = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final cols = ((box.maxWidth + gap) / (minTileWidth + gap)).floor();
+      if (cols <= 1) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final c in children)
+              Padding(
+                padding: EdgeInsets.only(bottom: gap - 2),
+                child: c,
+              ),
+          ],
+        );
+      }
+      final w = (box.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [for (final c in children) SizedBox(width: w, child: c)],
+      );
+    },
+  );
 }
