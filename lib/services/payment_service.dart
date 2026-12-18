@@ -36,3 +36,12 @@ class TestCard {
       number.length >= 4 ? number.substring(number.length - 4) : number;
   String get brand => testCards[number]?.brand ?? "Card";
 }
+
+/// Why this card can't be used, or null if it's fine.
+String? testCardProblem(TestCard c) {
+  if (c.name.trim().isEmpty) return "Enter the name on the card.";
+  if (!testCards.containsKey(c.number)) {
+    return "Test mode: use one of the test cards shown (no real cards).";
+  }
+  return null;
+}
