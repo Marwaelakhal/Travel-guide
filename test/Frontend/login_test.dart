@@ -1,14 +1,32 @@
+// FRONTEND 1 – Intro, log in, forgot password and sign up (Figma design)
 import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 
-import "helpers.dart";
+import "../helpers.dart";
 
+/// The text box inside a LabeledField with this key.
 Finder field(String key) => find.descendant(
   of: find.byKey(Key(key)).last,
   matching: find.byType(TextField),
 );
 
 void main() {
+  testWidgets("Intro slides show first and Skip opens the login", (
+    tester,
+  ) async {
+    await pumpPhone(tester, signedIn: false, intro: true);
+    expect(find.text("Explore Egypt!"), findsOneWidget);
+    await tester.tap(find.text("Next"));
+    // Wait for the slide animation only (the slides also move on their own
+    // every 6 seconds, so don't jump ahead in time).
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text("Walk Al-Muizz at night"), findsOneWidget);
+    await tester.tap(find.text("Skip"));
+    await tester.pumpAndSettle();
+    expect(find.text("Login Account"), findsOneWidget);
+  });
+
   testWidgets("Login checks the form", (tester) async {
     await pumpPhone(tester, signedIn: false);
     expect(find.text("Login Account"), findsOneWidget);
@@ -37,7 +55,9 @@ void main() {
     expect(find.text("Explore Egypt!"), findsOneWidget);
     expect(find.text("Hello, Sara"), findsOneWidget);
 
-    await tapVisible(tester, find.byTooltip("Log out"));
+    await tester.tap(find.text("Profile"));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text("Log out"));
     expect(find.text("Login Account"), findsOneWidget);
   });
 

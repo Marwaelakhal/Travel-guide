@@ -1,9 +1,10 @@
+// FRONTEND 1 – Home (Figma design) and app shell
 import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 
 import "package:travel_guide/data/egypt_data.dart";
 
-import "helpers.dart";
+import "../helpers.dart";
 
 void main() {
   testWidgets("Home shows the Figma tiles and sections without errors", (
@@ -13,7 +14,10 @@ void main() {
     expect(find.text("Explore Egypt!"), findsOneWidget);
     for (final tile in [
       "Governorates",
-      "Food",
+      "Hotels",
+      "Restaurants",
+      "Culture",
+      "My bookings",
       "Historical",
       "Activities",
       "Transport",
@@ -53,15 +57,13 @@ void main() {
     expect(find.text("$cairo places"), findsOneWidget);
   });
 
-  testWidgets("Phase 1 has Home and Explore tabs; Phase 2 tiles say soon", (
-    tester,
-  ) async {
+  testWidgets("Bottom bar has the 4 Figma tabs", (tester) async {
     await pumpPhone(tester);
-    expect(find.text("Home"), findsWidgets);
-    expect(find.text("Explore"), findsWidgets);
-    expect(find.text("SOS"), findsNothing);
-    await tester.tap(find.text("Activities"));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text("Coming soon."), findsOneWidget);
+    for (final tab in ["Home", "Explore", "SOS", "Profile"]) {
+      expect(find.text(tab), findsWidgets, reason: tab);
+    }
+    await tester.tap(find.text("Profile"));
+    await tester.pumpAndSettle();
+    expect(find.text("Log in or sign up"), findsOneWidget);
   });
 }

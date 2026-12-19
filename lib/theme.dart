@@ -1,4 +1,9 @@
+import "package:google_fonts/google_fonts.dart";
 import "package:material_ui/material_ui.dart";
+
+/// Google Fonts load from the internet. Tests set this to false
+/// (no internet there) so the app falls back to built-in fonts.
+bool useGoogleFonts = true;
 
 /// Colors taken from the team's Figma design.
 class AppColors {
@@ -34,7 +39,9 @@ TextStyle serif({
     color: color,
     fontStyle: style,
   );
-  return base.copyWith(fontFamily: "serif");
+  return useGoogleFonts
+      ? GoogleFonts.playfairDisplay(textStyle: base)
+      : base.copyWith(fontFamily: "serif");
 }
 
 ThemeData buildTheme() {
@@ -47,12 +54,15 @@ ThemeData buildTheme() {
     ),
     scaffoldBackgroundColor: Colors.white,
   );
+  final text = useGoogleFonts
+      ? GoogleFonts.poppinsTextTheme(base.textTheme)
+      : base.textTheme;
   final fieldBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: AppColors.ink, width: 1.2),
   );
   return base.copyWith(
-    textTheme: base.textTheme.apply(
+    textTheme: text.apply(
       bodyColor: AppColors.text,
       displayColor: AppColors.text,
     ),
@@ -94,6 +104,15 @@ ThemeData buildTheme() {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: Colors.white,
       selectedColor: AppColors.ink,
+      checkmarkColor: Colors.white,
+      // White text on the dark selected chip, dark text otherwise.
+      labelStyle: TextStyle(
+        color: WidgetStateColor.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? Colors.white : AppColors.ink,
+        ),
+        fontWeight: FontWeight.w500,
+      ),
       side: const BorderSide(color: AppColors.ink),
       shape: const StadiumBorder(),
     ),
