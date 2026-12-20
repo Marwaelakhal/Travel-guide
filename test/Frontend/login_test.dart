@@ -2,7 +2,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 
-import "../helpers.dart";
+import "helpers.dart";
 
 /// The text box inside a LabeledField with this key.
 Finder field(String key) => find.descendant(

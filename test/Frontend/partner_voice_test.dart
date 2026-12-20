@@ -7,7 +7,7 @@ import "package:travel_guide/data/home_content.dart";
 import "package:travel_guide/services/auth_service.dart";
 import "package:travel_guide/services/voice_service.dart";
 
-import "../helpers.dart";
+import "helpers.dart";
 
 class FakeVoice implements VoiceService {
   String? answer;
