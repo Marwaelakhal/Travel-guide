@@ -7,17 +7,17 @@ import "data/repository.dart";
 import "firebase_options.dart";
 
 import "navigation.dart";
-import "screens/admin/admin_screen.dart";
-import "screens/explore_screen.dart";
-import "screens/home_screen.dart";
-import "screens/login_screen.dart";
-import "screens/notices_screen.dart";
-import "screens/splash_screen.dart";
-import "screens/onboarding_screen.dart";
-import "screens/partner/partner_screen.dart";
-import "screens/profile_screen.dart";
-import "screens/report_screen.dart";
-import "screens/verify_email_screen.dart";
+import "Screens/admin/admin_screen.dart";
+import "Screens/explore_screen.dart";
+import "Screens/home_screen.dart";
+import "Screens/login_screen.dart";
+import "Screens/notices_screen.dart";
+import "Screens/splash_screen.dart";
+import "Screens/onboarding_screen.dart";
+import "Screens/partner/partner_screen.dart";
+import "Screens/profile_screen.dart";
+import "Screens/report_screen.dart";
+import "Screens/verify_email_screen.dart";
 import "services/auth_service.dart";
 import "services/business_service.dart";
 import "services/firebase/firebase_auth_service.dart";
@@ -27,7 +27,7 @@ import "services/notice_service.dart";
 import "services/photo_service.dart";
 import "services/report_service.dart";
 import "theme.dart";
-import "widgets/common.dart";
+import "Widgets/common.dart";
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
