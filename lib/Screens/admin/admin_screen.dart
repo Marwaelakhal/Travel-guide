@@ -451,3 +451,99 @@ class _AllBookings extends StatelessWidget {
     ),
   );
 }
+class _Places extends StatelessWidget {
+  const _Places();
+
+  Future<void> _delete(BuildContext context, Place p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text("Delete ${p.name}?"),
+        content: const Text("Tourists will no longer see this place."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text("Cancel"),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.red,
+              minimumSize: const Size(88, 44),
+            ),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await repo.deletePlace(p.id);
+  }
+
+  void _openForm(BuildContext context, [Place? p]) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => PlaceFormScreen(place: p)),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => _openForm(context),
+      backgroundColor: AppColors.ink,
+      foregroundColor: Colors.white,
+      icon: const Icon(Icons.add),
+      label: const Text("Add place"),
+    ),
+    body: PageWidth(
+      max: 900,
+      child: ValueListenableBuilder<int>(
+        valueListenable: repo.changes,
+        builder: (_, _, _) => FutureBuilder<List<Place>>(
+          future: repo.getPlaces(),
+          builder: (_, snap) {
+            final places = snap.data ?? const <Place>[];
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              itemCount: places.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) {
+                final p = places[i];
+                return Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(8),
+                    leading: PlacePhoto(p, width: 56, height: 56),
+                    title: Text(
+                      p.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      "${p.city.label} · ${p.category}"
+                      "${p.tickets.foreigners != null ? " · ${p.tickets.foreigners}" : ""}",
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: "Edit ${p.name}",
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _openForm(context, p),
+                        ),
+                        IconButton(
+                          tooltip: "Delete ${p.name}",
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: AppColors.red,
+                          ),
+                          onPressed: () => _delete(context, p),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
