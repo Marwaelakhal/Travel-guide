@@ -3,7 +3,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../services/auth_service.dart";
 import "../theme.dart";
-import "../widgets/figma.dart";
+import "../Widgets/figma.dart";
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});

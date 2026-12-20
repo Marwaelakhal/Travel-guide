@@ -4,7 +4,7 @@ import "package:flutter_test/flutter_test.dart";
 
 import "package:travel_guide/data/egypt_data.dart";
 
-import "../helpers.dart";
+import "helpers.dart";
 
 void main() {
   testWidgets("Home shows the Figma tiles and sections without errors", (

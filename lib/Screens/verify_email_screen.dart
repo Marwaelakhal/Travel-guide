@@ -7,8 +7,8 @@ import "package:material_ui/material_ui.dart";
 
 import "../services/auth_service.dart";
 import "../theme.dart";
-import "../widgets/common.dart";
-import "../widgets/figma.dart";
+import "../Widgets/common.dart";
+import "../Widgets/figma.dart";
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
