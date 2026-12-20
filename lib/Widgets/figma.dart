@@ -1,7 +1,12 @@
+// FRONTEND – shared pieces of the Figma look: real photos, curved photo
+// headers, the mint card and labeled fields.
 import "package:material_ui/material_ui.dart";
 
 import "../theme.dart";
+import "photo.dart";
 
+/// Real photos of Egypt from Wikimedia Commons (free licenses).
+/// Each entry: the photo link and who took it (the license needs the credit).
 class Photos {
   static const _w = "https://upload.wikimedia.org/wikipedia/commons/thumb/";
 
@@ -67,6 +72,8 @@ class Photos {
   );
 }
 
+/// A photo from the internet. Shows a soft color while it loads or when
+/// there is no internet, so the layout never breaks.
 class NetPhoto extends StatelessWidget {
   final String url;
   final Color fallback;
@@ -79,19 +86,16 @@ class NetPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = ColoredBox(color: fallback, child: const SizedBox.expand());
-    return Image.network(
+    return AnyPhoto(
       url,
-      fit: BoxFit.cover,
+      fallback: box,
       width: double.infinity,
       height: double.infinity,
-      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-      loadingBuilder: (_, child, progress) => progress == null ? child : box,
-      errorBuilder: (_, _, _) => box,
     );
   }
 }
 
-
+/// Bottom edge of the Figma headers: white sweeps up from the left.
 class _WaveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size s) => Path()
@@ -104,6 +108,8 @@ class _WaveClipper extends CustomClipper<Path> {
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
+/// Big photo at the top of a screen with a darker fade, a curved bottom
+/// edge and (optionally) a title and subtitle on it.
 class CurvedPhotoHeader extends StatelessWidget {
   final String url;
   final double height;
@@ -112,6 +118,9 @@ class CurvedPhotoHeader extends StatelessWidget {
   final String? credit;
   final bool curved;
   final Widget? child;
+
+  /// Shows the Rihla logo above the title.
+  final bool logo;
   const CurvedPhotoHeader({
     super.key,
     required this.url,
@@ -121,6 +130,7 @@ class CurvedPhotoHeader extends StatelessWidget {
     this.credit,
     this.curved = true,
     this.child,
+    this.logo = false,
   });
 
   @override
@@ -142,9 +152,17 @@ class CurvedPhotoHeader extends StatelessWidget {
           Positioned(
             left: 20,
             right: 20,
-            top: MediaQuery.paddingOf(context).top + 56,
+            top: MediaQuery.paddingOf(context).top + (logo ? 18 : 56),
             child: Column(
               children: [
+                if (logo) ...[
+                  Image.asset(
+                    "assets/brand/medallion.png",
+                    width: 64,
+                    height: 64,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(
                   title!,
                   textAlign: TextAlign.center,
@@ -187,6 +205,7 @@ class CurvedPhotoHeader extends StatelessWidget {
   }
 }
 
+/// The mint card that holds the forms in the Figma.
 class MintCard extends StatelessWidget {
   final Widget child;
   const MintCard({super.key, required this.child});
@@ -210,6 +229,7 @@ class MintCard extends StatelessWidget {
   );
 }
 
+/// A label above a text field, like "Email Address" in the Figma.
 class LabeledField extends StatelessWidget {
   final String label;
   final String hint;
@@ -258,6 +278,7 @@ class LabeledField extends StatelessWidget {
   );
 }
 
+/// Small text + underlined link, like "Don't have an account? Create one".
 class TextLink extends StatelessWidget {
   final String text;
   final String link;
@@ -291,5 +312,41 @@ class TextLink extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// Login, sign-up and password screens on a computer: the Nile photo fills
+/// the window and the form floats in the middle. Phones are unchanged.
+class AuthBackdrop extends StatelessWidget {
+  final Widget child;
+  const AuthBackdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth < 700) return child;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          NetPhoto(Photos.nileFelucca.url, fallback: AppColors.ink),
+          const ColoredBox(color: Color(0x55000000)),
+          Center(
+            child: Container(
+              width: 480,
+              height: box.maxHeight - 64,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x44000000), blurRadius: 30),
+                ],
+              ),
+              child: child,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }

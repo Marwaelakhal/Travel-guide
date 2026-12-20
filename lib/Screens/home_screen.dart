@@ -1,13 +1,22 @@
+// FRONTEND 1 – Home (Figma: "Home • Explore Egypt").
 import "package:material_ui/material_ui.dart";
 
-import "/data/repository.dart";
-import "/models/models.dart";
+import "../data/repository.dart";
+import "../models/business.dart";
+import "../models/models.dart";
 import "../navigation.dart";
-import "/services/auth_service.dart";
+import "../services/auth_service.dart";
 import "../theme.dart";
-import "../Widgets/common.dart";
-import "../Widgets/figma.dart";
+import "../widgets/common.dart";
+import "../widgets/figma.dart";
+import "activities_screen.dart";
+import "admin/admin_screen.dart";
+import "favorites_screen.dart";
+import "home_sections.dart";
 import "place_details_screen.dart";
+import "stays/business_list_screen.dart";
+import "stays/my_bookings_screen.dart";
+import "notices_screen.dart";
 
 void openPlace(BuildContext context, Place p) => Navigator.push(
   context,
@@ -23,7 +32,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-
+  /// Popular places shown first, by id.
   static const _popular = [
     "luxor-karnak",
     "aswan-philae",
@@ -37,10 +46,20 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    repo.getPlaces().then((p) {
-      if (mounted) setState(() => _places = p);
-    });
+    _load();
+    // Refresh when an admin adds, edits or deletes a place.
+    repo.changes.addListener(_load);
   }
+
+  @override
+  void dispose() {
+    repo.changes.removeListener(_load);
+    super.dispose();
+  }
+
+  void _load() => repo.getPlaces().then((p) {
+    if (mounted) setState(() => _places = p);
+  });
 
   void _explore({City? city, String category = "All", String search = ""}) {
     exploreCity.value = city;
@@ -49,9 +68,13 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.goTo(Tabs.explore);
   }
 
- void _soon() =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Coming soon.")));
+  void _push(Widget screen) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  void _openActivities() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const ActivitiesScreen()),
+  );
 
   void _pickCity() => showModalBottomSheet(
     context: context,
@@ -103,12 +126,36 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = auth.currentUser.value?.firstName ?? "traveler";
     final tiles = [
       (Icons.location_on_outlined, "Governorates", _pickCity),
-      (Icons.restaurant_outlined, "Food", _soon),
+      (
+        Icons.hotel_outlined,
+        "Hotels",
+        () => _push(const BusinessListScreen(kind: BusinessKind.hotel)),
+      ),
+      (
+        Icons.restaurant_outlined,
+        "Restaurants",
+        () => _push(const BusinessListScreen(kind: BusinessKind.restaurant)),
+      ),
       (Icons.change_history, "Historical", () => _explore(category: "History")),
-      (Icons.auto_awesome_outlined, "Activities", _soon),
-      (Icons.directions_bus_outlined, "Transport", _soon),
-      (Icons.favorite_border, "Saved Places", _soon),
+      (
+        Icons.theater_comedy_outlined,
+        "Culture",
+        () => _explore(category: "Culture"),
+      ),
+      (Icons.auto_awesome_outlined, "Activities", _openActivities),
+      (Icons.directions_bus_outlined, "Transport", _openActivities),
+      (
+        Icons.favorite_border,
+        "Saved Places",
+        () => _push(const FavoritesScreen()),
+      ),
+      (
+        Icons.event_note_outlined,
+        "My bookings",
+        () => _push(const MyBookingsScreen()),
+      ),
     ];
+    final wide = MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
     return SingleChildScrollView(
       child: Stack(
@@ -127,19 +174,36 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        "Hello, $name",
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
+                      Expanded(
+                        child: Text(
+                          "Hello, $name",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: "Log out",
-                        onPressed: auth.signOut,
-                        icon: const Icon(Icons.logout, color: Colors.white),
-                      ),
+                      const SizedBox(width: 8),
+                      const Flexible(child: WeatherPill()),
+                      if (auth.currentUser.value?.isGuest == false &&
+                          MediaQuery.sizeOf(context).width < wideBreakpoint)
+                        const NoticeBell(color: Colors.white),
+                      if (auth.currentUser.value?.isAdmin == true)
+                        IconButton(
+                          tooltip: "Admin dashboard",
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AdminScreen(),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                            color: Colors.white,
+                          ),
+                        ),
                     ],
                   ),
                   Text(
@@ -193,13 +257,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       top: Radius.circular(28),
                     ),
                   ),
+                  // Phone: 3 by 2. Computer: all 6 in one row.
                   child: GridView.count(
-                    crossAxisCount: 3,
+                    crossAxisCount: wide ? 6 : 3,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    childAspectRatio: 1.08,
+                    childAspectRatio: wide ? 1.4 : 1.08,
                     children: [
                       for (final t in tiles)
                         Material(
@@ -233,22 +298,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              "Popular Places",
-                              style: serif(size: 22),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => _explore(),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.ink,
-                            ),
-                            child: const Text("See all"),
-                          ),
-                        ],
+                      const PhraseCard(),
+                      const MyPlacesSection(),
+                      HomeTitle(
+                        "Popular Places",
+                        action: "See all",
+                        onAction: () => _explore(),
                       ),
                       SizedBox(
                         height: 236,
@@ -262,9 +317,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Text("Feel the culture", style: serif(size: 22)),
-                      const SizedBox(height: 10),
+                      OpenNowSection(places: _places),
+                      DayPlansSection(places: _places),
+                      const HomeTitle("Feel the culture"),
                       SizedBox(
                         height: 200,
                         child: ListView(
@@ -298,6 +353,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
+                      const FestivalsSection(),
+                      const CurrencyCard(),
+                      const SafetyBanner(),
                     ],
                   ),
                 ),
