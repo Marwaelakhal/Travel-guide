@@ -4,7 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "../navigation.dart";
 import "../services/auth_service.dart";
 import "../theme.dart";
-import "../widgets/figma.dart";
+import "../Widgets/figma.dart";
 import "admin/admin_screen.dart";
 import "favorites_screen.dart";
 import "stays/my_bookings_screen.dart";

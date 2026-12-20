@@ -5,7 +5,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../navigation.dart";
 import "../theme.dart";
-import "../widgets/figma.dart";
+import "../Widgets/figma.dart";
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
