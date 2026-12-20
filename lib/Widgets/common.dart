@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "../models/models.dart";
 import "../screens/place_details_screen.dart";
 import "../theme.dart";
+import "photo.dart";
 
 Color cityColor(City c) => const {
   City.cairo: Color(0xFFFFE3B3),
@@ -120,15 +121,7 @@ class PlacePhoto extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url == null
           ? fallback
-          : Image.network(
-              url,
-              width: width,
-              height: height,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : fallback,
-              errorBuilder: (context, error, stackTrace) => fallback,
-            ),
+          : AnyPhoto(url, width: width, height: height, fallback: fallback),
     );
   }
 }
