@@ -547,3 +547,105 @@ class _Places extends StatelessWidget {
     ),
   );
 }
+class _Reports extends StatefulWidget {
+  const _Reports();
+  @override
+  State<_Reports> createState() => _ReportsState();
+}
+
+class _ReportsState extends State<_Reports> {
+  late Future<List<Report>> _list = reports.allReports();
+
+  Future<void> _advance(Report r) async {
+    final next = reportStatuses[reportStatuses.indexOf(r.status) + 1];
+    await reports.updateStatus(r.id, next);
+    setState(() => _list = reports.allReports());
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Report>>(
+    future: _list,
+    builder: (_, snap) {
+      final list = snap.data ?? const <Report>[];
+      if (list.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Text(
+              "No reports yet. Reports tourists send from the SOS screen appear here.",
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      }
+      return ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, i) {
+          final r = list[i];
+          final last = r.status == reportStatuses.last;
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        r.id,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const Spacer(),
+                      Pill(
+                        r.status.replaceAll("_", " "),
+                        color: last
+                            ? AppColors.mintLight
+                            : const Color(0xFFFFF1D6),
+                        textColor: last
+                            ? AppColors.ink
+                            : const Color(0xFF8A5A00),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    r.type,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(r.description),
+                  const SizedBox(height: 4),
+                  Text(
+                    "${r.createdAt.day}/${r.createdAt.month}/${r.createdAt.year} · user ${r.userId}",
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (!last) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.tonal(
+                        onPressed: () => _advance(r),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(120, 44),
+                        ),
+                        child: Text(
+                          r.status == "received"
+                              ? "Mark in review"
+                              : "Close report",
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
