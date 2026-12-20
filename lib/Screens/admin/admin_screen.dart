@@ -184,3 +184,242 @@ class _Overview extends StatelessWidget {
     ),
   );
 }
+class _Partners extends StatelessWidget {
+  const _Partners();
+
+  Future<void> _setStatus(
+    BuildContext context,
+    Business b,
+    BusinessStatus s,
+  ) async {
+    await partners.setStatus(auth.currentUser.value!, b.id, s);
+    if (context.mounted) {
+      showSnack(context, switch (s) {
+        BusinessStatus.approved => "${b.name} is live",
+        BusinessStatus.suspended => "${b.name} is paused",
+        BusinessStatus.pending => "${b.name} moved back to waiting",
+      });
+    }
+  }
+
+  Future<void> _editDeal(BuildContext context, Business b) async {
+    var deal = b.deal;
+    final percent = TextEditingController(
+      text: b.commissionPercent.toStringAsFixed(0),
+    );
+    final fee = TextEditingController(
+      text: b.monthlyFee == 0 ? "" : "${b.monthlyFee}",
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: Text("Deal with ${b.name}"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioGroup<DealType>(
+                groupValue: deal,
+                onChanged: (v) => set(() => deal = v!),
+                child: const Column(
+                  children: [
+                    RadioListTile(
+                      value: DealType.commission,
+                      title: Text("Commission per booking"),
+                    ),
+                    RadioListTile(
+                      value: DealType.monthlyRent,
+                      title: Text("Fixed monthly rent"),
+                    ),
+                  ],
+                ),
+              ),
+              if (deal == DealType.commission)
+                TextField(
+                  key: const Key("dealPercent"),
+                  controller: percent,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: "Commission %",
+                    helperText: "0 to 50",
+                  ),
+                )
+              else
+                TextField(
+                  key: const Key("dealFee"),
+                  controller: fee,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: "Monthly fee (EGP)",
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: const Text("Cancel"),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(d, true),
+              style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+              child: const Text("Save deal"),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      try {
+        await partners.setDeal(
+          auth.currentUser.value!,
+          b.id,
+          deal,
+          commissionPercent: double.tryParse(percent.text.trim()) ?? -1,
+          monthlyFee: int.tryParse(fee.text.trim()) ?? 0,
+        );
+        if (context.mounted) showSnack(context, "Deal saved");
+      } on BusinessException catch (e) {
+        if (context.mounted) showSnack(context, e.message);
+      }
+    }
+    percent.dispose();
+    fee.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: partners.changes,
+    builder: (_, _, _) => FutureBuilder(
+      future: () async {
+        final list = await partners.businesses(includeHidden: true);
+        list.sort((a, b) => a.status.index.compareTo(b.status.index));
+        return [for (final b in list) (b, await partners.earningsOf(b.id))];
+      }(),
+      builder: (_, snap) {
+        final rows = snap.data ?? const [];
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: rows.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) {
+            final (b, e) = rows[i];
+            final (bg, fg, label) = switch (b.status) {
+              BusinessStatus.pending => (
+                const Color(0xFFFFF1D6),
+                const Color(0xFF8A5A00),
+                "Waiting",
+              ),
+              BusinessStatus.approved => (
+                const Color(0xFFDDF3E4),
+                const Color(0xFF1E6B3A),
+                "Live",
+              ),
+              BusinessStatus.suspended => (
+                AppColors.redSoft,
+                AppColors.red,
+                "Paused",
+              ),
+            };
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        BusinessPhoto(b, width: 52, height: 52),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                b.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                "${b.isHotel ? "Hotel" : "Restaurant"} · ${b.city.label} · ${b.phone}",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Pill(label, color: bg, textColor: fg),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text("Deal: ${b.dealLabel}"),
+                    Text(
+                      "Sales ${egp(e.sales)} · Rihla earns ${egp(e.rafiqIncome)}",
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  BusinessDetailsScreen(business: b),
+                            ),
+                          ),
+                          child: const Text("View"),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _editDeal(context, b),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(88, 44),
+                          ),
+                          child: const Text("Set deal"),
+                        ),
+                        if (b.status != BusinessStatus.approved)
+                          FilledButton(
+                            onPressed: () =>
+                                _setStatus(context, b, BusinessStatus.approved),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(88, 44),
+                            ),
+                            child: Text(
+                              b.status == BusinessStatus.pending
+                                  ? "Approve"
+                                  : "Reopen",
+                            ),
+                          ),
+                        if (b.status == BusinessStatus.approved)
+                          OutlinedButton(
+                            onPressed: () => _setStatus(
+                              context,
+                              b,
+                              BusinessStatus.suspended,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.red,
+                              minimumSize: const Size(88, 44),
+                            ),
+                            child: const Text("Pause"),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
+}
