@@ -1,10 +1,10 @@
 import "package:material_ui/material_ui.dart";
 
-import "../../widgets/common.dart";
+import "../../Widgets/common.dart";
 import "../../data/repository.dart";
 import "../../models/models.dart";
 import "../../theme.dart";
-import "../../widgets/photo.dart";
+import "../../Widgets/photo.dart";
 
 class PlaceFormScreen extends StatefulWidget {
   /// null = add a new place.
