@@ -423,3 +423,31 @@ class _Partners extends StatelessWidget {
     ),
   );
 }
+class _AllBookings extends StatelessWidget {
+  const _AllBookings();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: partners.changes,
+    builder: (_, _, _) => FutureBuilder<List<Booking>>(
+      future: partners.allBookings(),
+      builder: (_, snap) {
+        final list = snap.data ?? const <Booking>[];
+        if (snap.connectionState == ConnectionState.done && list.isEmpty) {
+          return const Center(child: Text("No bookings yet."));
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: list.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => BookingCard(
+            list[i],
+            showBusiness: true,
+            showGuest: true,
+            showCommission: true,
+          ),
+        );
+      },
+    ),
+  );
+}
