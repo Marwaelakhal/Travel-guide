@@ -649,3 +649,68 @@ class _ReportsState extends State<_Reports> {
     },
   );
 }
+class _Users extends StatefulWidget {
+  const _Users();
+  @override
+  State<_Users> createState() => _UsersState();
+}
+
+class _UsersState extends State<_Users> {
+  late Future<List<AppUser>> _list = auth.listUsers();
+
+  Future<void> _setRole(AppUser u, UserRole role) async {
+    try {
+      await auth.setRole(u.id, role);
+      setState(() => _list = auth.listUsers());
+      if (mounted) showSnack(context, "${u.name} is now: ${role.label}");
+    } on AuthException catch (e) {
+      if (mounted) showSnack(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<AppUser>>(
+    future: _list,
+    builder: (_, snap) {
+      final list = snap.data ?? const <AppUser>[];
+      return ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (_, i) {
+          final u = list[i];
+          return Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: AppColors.gold,
+                child: Text(
+                  u.initial,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+              title: Text(
+                u.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text("${u.email}\n${u.role.label}"),
+              isThreeLine: true,
+              trailing: PopupMenuButton<UserRole>(
+                tooltip: "Change role of ${u.name}",
+                icon: const Icon(Icons.manage_accounts_outlined),
+                onSelected: (r) => _setRole(u, r),
+                itemBuilder: (_) => [
+                  for (final r in UserRole.values)
+                    CheckedPopupMenuItem(
+                      value: r,
+                      checked: r == u.role,
+                      child: Text(r.label),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
