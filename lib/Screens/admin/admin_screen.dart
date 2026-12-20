@@ -92,3 +92,95 @@ class AdminScreen extends StatelessWidget {
     );
   }
 }
+class _Overview extends StatelessWidget {
+  const _Overview();
+
+  Future<(List<int>, Earnings, int)> _load() async {
+    final places = await repo.getPlaces();
+    final all = await reports.allReports();
+    final users = await auth.listUsers();
+    final biz = await partners.businesses(includeHidden: true);
+    return (
+      [
+        places.length,
+        biz.where((b) => b.isVisible).length,
+        all.where((r) => r.status != "closed").length,
+        users.length,
+      ],
+      await partners.rafiqEarnings(),
+      biz.where((b) => b.status == BusinessStatus.pending).length,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: repo.changes,
+    builder: (_, _, _) => ValueListenableBuilder<int>(
+      valueListenable: partners.changes,
+      builder: (_, _, _) => FutureBuilder(
+        future: _load(),
+        builder: (_, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final (c, e, waiting) = snap.data!;
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (waiting > 0)
+                Card(
+                  color: const Color(0xFFFFF1D6),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.hourglass_top,
+                      color: Color(0xFF8A5A00),
+                    ),
+                    title: Text(
+                      "$waiting partner${waiting == 1 ? "" : "s"} waiting for approval",
+                    ),
+                    subtitle: const Text("Open the Partners tab to review."),
+                  ),
+                ),
+              Text("Rihla income", style: serif(size: 20)),
+              const SizedBox(height: 8),
+              statGrid([
+                StatBox(
+                  Icons.savings_outlined,
+                  "Total Rihla income",
+                  egp(e.rafiqIncome),
+                ),
+                StatBox(Icons.percent, "From commissions", egp(e.commission)),
+                StatBox(
+                  Icons.calendar_month,
+                  "Monthly rents",
+                  egp(e.monthlyFees),
+                ),
+                StatBox(
+                  Icons.payments_outlined,
+                  "Booking sales (${e.bookings})",
+                  egp(e.sales),
+                ),
+              ]),
+              const SizedBox(height: 18),
+              Text("The app", style: serif(size: 20)),
+              const SizedBox(height: 8),
+              statGrid([
+                StatBox(Icons.place, "Places", "${c[0]}"),
+                StatBox(Icons.storefront, "Live partners", "${c[1]}"),
+                StatBox(Icons.report_problem, "Open reports", "${c[2]}"),
+                StatBox(Icons.group, "Users", "${c[3]}"),
+              ]),
+              const SizedBox(height: 20),
+              const Text(
+                "Changes made here show to every tourist right away. "
+                "Today the data lives on this device; after the Firebase step "
+                "it is saved online for everyone.",
+                style: TextStyle(color: AppColors.muted, height: 1.5),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
