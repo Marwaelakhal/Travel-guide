@@ -192,6 +192,17 @@ function check(name, status, wantOk) {
   check("another tourist reads the report", await req("GET", `/reports/TP-1`, t2.token), false);
   check("admin moves report to in review", await patch(`/reports/TP-1`, a.token, { status: "in_review" }), true);
 
+  section("Photos");
+  const pic = { id: "img-1", ownerId: h.uid, data: "aGVsbG8=", createdAt: now };
+  check("hotel uploads a photo", await set("/images/img-1", h.token, pic), true);
+  check("everyone sees the photo", await req("GET", "/images/img-1", null), true);
+  check("tourist uploads a photo", await set("/images/img-2", t.token, { ...pic, id: "img-2", ownerId: t.uid }), false);
+  check("unconfirmed hotel uploads a photo", await set("/images/img-3", hu.token, { ...pic, id: "img-3", ownerId: hu.uid }), false);
+  check("photo over 1 MB", await set("/images/img-4", h.token, { ...pic, id: "img-4", data: "x".repeat(960000) }), false);
+  check("hotel replaces someone's photo", await set("/images/img-1", r.token, { ...pic, ownerId: r.uid }), false);
+  check("another partner deletes the photo", await req("DELETE", "/images/img-1", r.token), false);
+  check("admin uploads a place photo", await set("/images/img-5", a.token, { ...pic, id: "img-5", ownerId: a.uid }), true);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

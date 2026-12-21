@@ -276,5 +276,19 @@ service cloud.firestore {
       allow update: if isAdmin() && data().status in ["received", "in_review", "closed"];
       allow delete: if isAdmin();
     }
+
+    // ---------------------------------------------------------------- photos
+    // Photos uploaded from a phone or computer (made small by the app).
+    // Free Firebase has no file storage, so they live here; max ~1 MB each.
+    match /images/{id} {
+      allow read: if true;
+      allow create: if (isAdmin() || (isPartner() && verified()))
+        && data().keys().hasOnly(["id", "ownerId", "data", "createdAt"])
+        && data().id == id
+        && data().ownerId == me()
+        && data().data is string
+        && data().data.size() <= 950000;
+      allow delete: if signedIn() && (old().ownerId == me() || isAdmin());
+    }
   }
 }
