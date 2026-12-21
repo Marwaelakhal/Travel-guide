@@ -97,6 +97,16 @@ function check(name, status, wantOk) {
   check("hotel edits its description", await patch(`/businesses/${bid}`, h.token, { about: "Lovely view" }), true);
   check("another tourist edits the hotel", await patch(`/businesses/${bid}`, t.token, { about: "hacked" }), false);
 
+  const rid = "room-1";
+  const room = { id: rid, businessId: bid, name: "Double", about: "", pricePerNight: 1000, weekendPrice: null, maxGuests: 2, count: 2,
+    amenities: [], active: true, numbers: ["101", "102"] };
+  check("hotel adds a room", await set(`/rooms/${rid}`, h.token, room), true);
+  check("hotel sets a negative price", await set(`/rooms/${rid}`, h.token, { ...room, pricePerNight: -5 }), false);
+  check("hotel moves its room to another hotel", await patch(`/rooms/${rid}`, h.token, { businessId: "hotel-2" }), false);
+  check("tourist adds a room to the hotel", await set(`/rooms/r2`, t.token, { ...room, id: "r2" }), false);
+  check("hotel closes a room for repairs", await set(`/blocks/b1`, h.token, { id: "b1", roomId: rid, roomNumber: "101", start: now, end: now, reason: "Paint" }), true);
+  check("tourist closes the hotel's room", await set(`/blocks/b2`, t.token, { id: "b2", roomId: rid, roomNumber: "102", start: now, end: now, reason: "x" }), false);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

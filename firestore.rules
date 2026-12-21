@@ -18,6 +18,12 @@ service cloud.firestore {
     function isAdmin() { return role() == "admin"; }
     function isPartner() { return role() == "hotelOwner" || role() == "restaurantOwner"; }
 
+    function business(id) { return get(/databases/$(database)/documents/businesses/$(id)).data; }
+    function businessExists(id) {
+      return id is string && exists(/databases/$(database)/documents/businesses/$(id));
+    }
+    function ownsBusiness(id) { return signedIn() && businessExists(id) && business(id).ownerId == me(); }
+
     // The new data, the saved data, and which fields changed.
     function data() { return request.resource.data; }
     function old() { return resource.data; }
@@ -28,6 +34,7 @@ service cloud.firestore {
     function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function textOrNull(v, max) { return v == null || text(v, 0, max); }
     function num(v, min, max) { return v is number && v >= min && v <= max; }
+    function numOrNull(v, min, max) { return v == null || num(v, min, max); }
     function shortList(v, max) { return v is list && v.size() <= max; }
 
     // ---------------------------------------------------------------- accounts
@@ -89,6 +96,42 @@ service cloud.firestore {
             && unchanged(["id", "ownerId", "kind", "status", "deal", "commissionPercent", "monthlyFee"])
             && validBusiness());
       allow delete: if isAdmin();
+    }
+
+    function validRoom() {
+      return text(data().name, 1, 80)
+        && textOrNull(data().get("about", ""), 2000)
+        && num(data().pricePerNight, 0, 1000000)
+        && numOrNull(data().get("weekendPrice", null), 0, 1000000)
+        && num(data().maxGuests, 1, 50)
+        && num(data().count, 0, 1000)
+        && shortList(data().get("numbers", []), 1000)
+        && shortList(data().get("amenities", []), 50);
+    }
+
+    match /rooms/{id} {
+      allow read: if true;
+      allow create: if data().id == id && validRoom()
+        && (isAdmin() || ownsBusiness(data().businessId));
+      allow update: if validRoom() && unchanged(["id", "businessId"])
+        && (isAdmin() || ownsBusiness(old().businessId));
+      allow delete: if isAdmin() || ownsBusiness(old().businessId);
+    }
+
+    // Rooms the hotel closed for some days (repairs, owner's use…).
+    function roomOwner(roomId) {
+      return roomId is string
+        && exists(/databases/$(database)/documents/rooms/$(roomId))
+        && ownsBusiness(get(/databases/$(database)/documents/rooms/$(roomId)).data.businessId);
+    }
+
+    match /blocks/{id} {
+      allow read: if true;
+      allow create: if data().id == id && textOrNull(data().get("reason", ""), 200)
+        && (isAdmin() || roomOwner(data().roomId));
+      allow update: if unchanged(["id", "roomId"]) && textOrNull(data().get("reason", ""), 200)
+        && (isAdmin() || roomOwner(old().roomId));
+      allow delete: if isAdmin() || roomOwner(old().roomId);
     }
   }
 }
