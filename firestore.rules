@@ -183,5 +183,25 @@ service cloud.firestore {
                     && (old().kind == "hotel" || old().type == "table")))));
       allow delete: if isAdmin();
     }
+
+    // Taken dates without personal details, so tourists see what is free.
+    // It must match its booking, so nobody can fake "full" rooms.
+    function bookingOf(id) { return get(/databases/$(database)/documents/bookings/$(id)).data; }
+
+    match /busy/{id} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && exists(/databases/$(database)/documents/bookings/$(id))
+        && (isAdmin() || bookingOf(id).userId == me() || bookingOf(id).ownerId == me())
+        && data().keys().hasOnly(["id", "businessId", "kind", "roomId", "roomNumber", "start", "end", "status", "type"])
+        && data().id == id
+        && data().businessId == bookingOf(id).businessId
+        && data().status == bookingOf(id).status
+        && data().start == bookingOf(id).start
+        && data().get("end", null) == bookingOf(id).get("end", null)
+        && data().get("roomId", null) == bookingOf(id).get("roomId", null)
+        && data().get("roomNumber", null) == bookingOf(id).get("roomNumber", null);
+      allow delete: if isAdmin();
+    }
   }
 }

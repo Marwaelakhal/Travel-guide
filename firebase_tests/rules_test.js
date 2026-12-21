@@ -121,6 +121,10 @@ function check(name, status, wantOk) {
   check("tourist hides the booking from the hotel", await set(`/bookings/${k}`, t.token, { ...booking, ownerId: t.uid }), false);
   check("tourist with unconfirmed email books", await set(`/bookings/BK-u`, u.token, { ...booking, id: "BK-u", userId: u.uid }), false);
   check("tourist sends a booking request", await set(`/bookings/${k}`, t.token, booking), true);
+  const busy = { id: k, businessId: bid, kind: "hotel", roomId: rid, roomNumber: null, start: now, end: now, status: "pending", type: "table" };
+  check("tourist writes the taken-dates copy", await set(`/busy/${k}`, t.token, busy), true);
+  check("someone fakes a taken date with no booking", await set(`/busy/fake`, t2.token, { ...busy, id: "fake" }), false);
+  check("tourist fakes the taken copy as another hotel", await set(`/busy/${k}`, t.token, { ...busy, businessId: "hotel-2" }), false);
   check("hotel sees its bookings", await query("bookings", "ownerId", h.uid, h.token), true);
   check("tourist sees own bookings", await query("bookings", "userId", t.uid, t.token), true);
   check("tourist lists the hotel's bookings", await query("bookings", "ownerId", h.uid, t.token), false);
@@ -131,6 +135,7 @@ function check(name, status, wantOk) {
   check("hotel changes the price after", await patch(`/bookings/${k}`, h.token, { total: 5000 }), false);
   check("hotel jumps straight to completed", await patch(`/bookings/${k}`, h.token, { status: "completed" }), false);
   check("hotel accepts + gives room 101", await patch(`/bookings/${k}`, h.token, { status: "confirmed", roomNumber: "101" }), true);
+  check("hotel updates the taken copy", await set(`/busy/${k}`, h.token, { ...busy, status: "confirmed", roomNumber: "101" }), true);
   check("hotel moves guest to room 102", await patch(`/bookings/${k}`, h.token, { roomNumber: "102" }), true);
   check("tourist cancels accepted booking", await patch(`/bookings/${k}`, t.token, { status: "cancelled" }), true);
   check("tourist deletes a booking", await req("DELETE", `/bookings/${k}`, t.token), false);
