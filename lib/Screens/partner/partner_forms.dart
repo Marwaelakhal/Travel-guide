@@ -1,14 +1,14 @@
 // PARTNER – forms for the business details, a room type and a menu dish.
 import "package:material_ui/material_ui.dart";
 
-import "../../widgets/common.dart";
+import "../../Widgets/common.dart";
 import "../../models/business.dart";
 import "../../models/models.dart";
 import "../../services/auth_service.dart";
 import "../../services/business_service.dart";
 import "../../theme.dart";
-import "../../widgets/business_widgets.dart";
-import "../../widgets/photo.dart";
+import "../../Widgets/business_widgets.dart";
+import "../../Widgets/photo.dart";
 
 String? _required(String? v) => (v ?? "").trim().isEmpty ? "Required" : null;
 
