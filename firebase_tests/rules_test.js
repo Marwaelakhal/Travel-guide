@@ -155,6 +155,22 @@ function check(name, status, wantOk) {
   check("hotel declines + refunds", await patch(`/bookings/PB-1`, h.token, { status: "declined", payStatus: "refunded" }), true);
   check("tourist cancels + gets the deposit back", await patch(`/bookings/PB-2`, t.token, { status: "cancelled", payStatus: "refunded" }), true);
 
+  section("Restaurant orders");
+  const rb = "rest-1";
+  check("restaurant sends its form", await set(`/businesses/${rb}`, r.token, { ...biz, id: rb, ownerId: r.uid, kind: "restaurant" }), true);
+  await patch(`/businesses/${rb}`, a.token, { status: "approved", acceptingOrders: false });
+  const order = { ...booking, id: "OR-1", businessId: rb, kind: "restaurant", type: "pickup", roomId: null, end: null, ownerId: r.uid,
+    items: [{ name: "Koshary", price: 50, qty: 2 }], total: 100 };
+  check("order while kitchen is closed", await set(`/bookings/OR-1`, t.token, order), false);
+  await patch(`/businesses/${rb}`, a.token, { acceptingOrders: true });
+  check("tourist orders food", await set(`/bookings/OR-1`, t.token, order), true);
+  check("restaurant accepts with ready time", await patch(`/bookings/OR-1`, r.token, { status: "confirmed", readyBy: now }), true);
+  check("tourist cancels food being cooked", await patch(`/bookings/OR-1`, t.token, { status: "cancelled" }), false);
+  check("restaurant marks ready", await patch(`/bookings/OR-1`, r.token, { status: "ready" }), true);
+  check("hotel touches the restaurant's order", await patch(`/bookings/OR-1`, h.token, { status: "completed" }), false);
+  check("hotel edits the restaurant's menu", await set(`/menu/m1`, h.token, { id: "m1", businessId: rb, name: "x", price: 1 }), false);
+  check("restaurant adds a dish", await set(`/menu/m1`, r.token, { id: "m1", businessId: rb, name: "Koshary", about: "", section: "Main dishes", price: 50, active: true, tags: [] }), true);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

@@ -118,6 +118,23 @@ service cloud.firestore {
       allow delete: if isAdmin() || ownsBusiness(old().businessId);
     }
 
+    function validDish() {
+      return text(data().name, 1, 80)
+        && textOrNull(data().get("about", ""), 1000)
+        && textOrNull(data().get("section", ""), 60)
+        && num(data().price, 0, 1000000)
+        && shortList(data().get("tags", []), 20);
+    }
+
+    match /menu/{id} {
+      allow read: if true;
+      allow create: if data().id == id && validDish()
+        && (isAdmin() || ownsBusiness(data().businessId));
+      allow update: if validDish() && unchanged(["id", "businessId"])
+        && (isAdmin() || ownsBusiness(old().businessId));
+      allow delete: if isAdmin() || ownsBusiness(old().businessId);
+    }
+
     // Rooms the hotel closed for some days (repairs, owner's use…).
     function roomOwner(roomId) {
       return roomId is string
