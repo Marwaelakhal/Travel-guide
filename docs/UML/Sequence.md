@@ -3,6 +3,7 @@
 ## 1. Logging in
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor User as User
     participant RihlaLogin as Rihla login
@@ -33,6 +34,7 @@ For example, a tourist sees the home screen after login. An admin sees the dashb
 ## 2. Exploring places
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Tourist as Tourist
     participant ExploreScreen as Explore screen
@@ -62,6 +64,7 @@ If you open the Pyramids of Giza, Rihla shows the details and remembers your vis
 ## 3. Saving or removing a favorite
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Tourist as Tourist
     participant PlaceDetailsScreen as Place details screen
@@ -92,6 +95,7 @@ Tap the heart once to save a place. Tap it again to remove it from your favorite
 ## 4. Booking a hotel room
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Tourist as Tourist
     participant HotelBookingForm as Hotel booking form
@@ -123,6 +127,7 @@ If the hotel has no rooms left for your dates, Rihla explains why and saves no b
 ## 5. Reserving a restaurant table
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Tourist as Tourist
     participant ReservationForm as Reservation form
@@ -154,6 +159,7 @@ If all tables are taken at 7 pm, the tourist can try another time.
 ## 6. Sending a written SOS report
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Tourist as Tourist
     participant ReportScreen as Report screen
@@ -184,6 +190,7 @@ The case number identifies the written report. Holding the SOS button starts a s
 ## 7. Registering a hotel or restaurant
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor BusinessOwner as Business owner
     participant RegistrationForm as Registration form
@@ -215,6 +222,7 @@ A saved registration is still waiting for approval. The business is not yet visi
 ## 8. Adding a tourist attraction
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor Admin as Admin
     participant NewPlaceForm as New place form
