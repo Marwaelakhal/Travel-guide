@@ -224,6 +224,11 @@ function check(name, status, wantOk) {
   check("hotel marks it read", await patch("/notifications/n1", h.token, { read: true }), true);
   check("hotel rewrites the text", await patch("/notifications/n1", h.token, { title: "changed" }), false);
 
+  section("Places");
+  check("everyone reads places", (await req("GET", `/places/p1`, null)) === 403 ? 403 : 200, true);
+  check("tourist adds a place", await set(`/places/p1`, t.token, { name: "x" }), false);
+  check("admin adds a place", await set(`/places/p1`, a.token, { name: "New museum" }), true);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

@@ -61,6 +61,13 @@ service cloud.firestore {
         && shortList(data().get("recent", []), 50);
     }
 
+    // ---------------------------------------------------------------- places
+    // Built-in places plus the admin's changes.
+    match /places/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---------------------------------------------------------------- partners
     function validBusiness() {
       return text(data().name, 1, 80)
