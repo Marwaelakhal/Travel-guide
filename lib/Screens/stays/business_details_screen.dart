@@ -5,7 +5,7 @@ import "../../models/models.dart";
 import "../../services/auth_service.dart";
 import "../../services/business_service.dart";
 import "../../theme.dart";
-import "../../utils/links.dart";
+import "../../Utils/links.dart";
 import "../../Widgets/business_widgets.dart";
 import "../../Widgets/common.dart";
 import "../partner/partner_screen.dart" show ReviewTile;

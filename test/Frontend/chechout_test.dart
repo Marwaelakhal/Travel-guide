@@ -2,7 +2,7 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
-import "package:travel_guide/screens/stays/test_checkout.dart";
+import "package:travel_guide/Screens/stays/test_checkout.dart";
 import "package:travel_guide/services/payment_service.dart";
 
 /// Opens the checkout; [got] receives what it returns.
