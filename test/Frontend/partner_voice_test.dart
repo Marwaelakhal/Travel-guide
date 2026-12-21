@@ -5,9 +5,11 @@ import "package:flutter_test/flutter_test.dart";
 
 import "package:travel_guide/data/home_content.dart";
 import "package:travel_guide/services/auth_service.dart";
+import "package:travel_guide/services/business_service.dart";
 import "package:travel_guide/services/voice_service.dart";
 
 import "helpers.dart";
+import "partner_demo_data.dart" as demo;
 
 class FakeVoice implements VoiceService {
   String? answer;
@@ -36,6 +38,8 @@ Future<void> signInAs(
 void main() {
   late FakeVoice fake;
   setUp(() {
+    auth = demo.demoAuth();
+    partners = demo.sampleService();
     fake = FakeVoice();
     voice = fake;
     learnedPhrases.clear();
