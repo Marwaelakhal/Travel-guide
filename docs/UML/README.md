@@ -10,3 +10,11 @@ from functional, structural, and behavioral perspectives.
 - Represents the system's functional requirements.
 
 [View Use Case Diagram](./Use_Case.md)
+
+## 2. Class Diagram
+
+- Represents the static structure of Rihla Egypt.
+- Defines the main classes, attributes, and methods.
+- Illustrates relationships between system entities.
+
+[View Class Diagram](./Class.md)
