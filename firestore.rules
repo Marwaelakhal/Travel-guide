@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// Rafiq Egypt – who may read and change what in the database.
+// Anything not allowed below is blocked.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(me()))
+        ? get(/databases/$(database)/documents/users/$(me())).data.role
+        : "";
+    }
+    function isAdmin() { return role() == "admin"; }
+
+    // The new data, the saved data, and which fields changed.
+    function data() { return request.resource.data; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Simple checks so nobody can save junk or huge texts.
+    function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function shortList(v, max) { return v is list && v.size() <= max; }
+
+    // ---------------------------------------------------------------- accounts
+    match /users/{uid} {
+      allow read: if me() == uid || isAdmin();
+      // Anyone can make their own profile, but never as admin.
+      allow create: if signedIn() && me() == uid
+        && data().keys().hasOnly(["name", "email", "role", "createdAt"])
+        && data().role in ["tourist", "hotelOwner", "restaurantOwner"]
+        && text(data().name, 1, 80)
+        && text(data().email, 0, 120);
+      // Users can change their name only; the admin changes roles.
+      allow update: if isAdmin()
+        || (me() == uid && changed().hasOnly(["name"]) && text(data().name, 1, 80));
+      allow delete: if me() == uid || isAdmin();
+    }
+
+    // Favourites and recently viewed places: private to each person.
+    match /userData/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && data().keys().hasOnly(["favorites", "recent"])
+        && shortList(data().get("favorites", []), 500)
+        && shortList(data().get("recent", []), 50);
+    }
+  }
+}

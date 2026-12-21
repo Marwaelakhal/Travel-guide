@@ -1,0 +1,82 @@
+// Tests firestore.rules on the LOCAL Firebase emulator (no real data touched).
+// Needs Java 21 (Android Studio has one). From the project folder run:
+//   firebase emulators:exec --only firestore "node firebase_tests/rules_test.js"
+const P = "rafiq-egypt";
+const FS = `http://127.0.0.1:8080/v1/projects/${P}/databases/(default)/documents`;
+const AUTH = `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1`;
+const now = new Date().toISOString();
+
+const val = (v) =>
+  v === null ? { nullValue: null }
+  : typeof v === "boolean" ? { booleanValue: v }
+  : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : Array.isArray(v) ? { arrayValue: { values: v.map(val) } }
+  : typeof v === "object" ? { mapValue: { fields: fields(v) } }
+  : { stringValue: String(v) };
+const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
+
+// The emulator accepts unsigned test logins (never the real project).
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+async function signUp(tag, verified = true) {
+  const uid = "uid-" + tag, iat = Math.floor(Date.now() / 1000);
+  const token = b64({ alg: "none", typ: "JWT" }) + "." + b64({ iss: "https://securetoken.google.com/" + P, aud: P,
+    sub: uid, user_id: uid, iat, exp: iat + 3600, auth_time: iat, email: tag + "@test.rafiq", email_verified: verified,
+    firebase: { sign_in_provider: "password", identities: {} } }) + ".";
+  return { uid, token };
+}
+async function req(method, path, token, body) {
+  const r = await fetch(FS + path, {
+    method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return r.status;
+}
+// Full write (like the app's set()).
+const set = (path, token, data) => req("PATCH", path, token, { fields: fields(data) });
+// Change some fields only.
+const patch = (path, token, data) =>
+  req("PATCH", path + "?" + Object.keys(data).map((k) => "updateMask.fieldPaths=" + k).join("&"), token, { fields: fields(data) });
+const OWNER = "owner"; // emulator super-user, used only to set up test data
+const query = (col, field, value, token) => fetch(FS + ":runQuery", {
+  method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+  body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }],
+    where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: value } } } } }),
+}).then((r) => r.status);
+
+let pass = 0, fail = 0;
+const groups = [];
+function section(name) { console.log("\n== " + name); }
+function check(name, status, wantOk) {
+  const ok = wantOk ? status === 200 : status === 403;
+  ok ? pass++ : fail++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${wantOk ? "allowed" : "BLOCKED"}  ${name}${ok ? "" : "  (got " + status + ")"}`);
+}
+
+(async () => {
+  const t = await signUp("tourist"), t2 = await signUp("tourist2");
+  const h = await signUp("hotel"), r = await signUp("rest"), a = await signUp("admin");
+  const u = await signUp("unverified", false), hu = await signUp("hotel-unverified", false);
+  const profile = (name, role) => ({ name, email: name + "@test.rafiq", role, createdAt: now });
+
+  section("Accounts");
+  check("tourist makes own profile", await set(`/users/${t.uid}`, t.token, profile("t", "tourist")), true);
+  check("someone signs up directly as admin", await set(`/users/${a.uid}`, a.token, profile("a", "admin")), false);
+  await set(`/users/${a.uid}`, OWNER, profile("a", "admin")); // the team sets admin in the console
+  check("hotel owner makes own profile", await set(`/users/${h.uid}`, h.token, profile("h", "hotelOwner")), true);
+  check("restaurant owner makes own profile", await set(`/users/${r.uid}`, r.token, profile("r", "restaurantOwner")), true);
+  await set(`/users/${t2.uid}`, OWNER, profile("t2", "tourist"));
+  check("unconfirmed email can still make a profile", await set(`/users/${u.uid}`, u.token, profile("u", "tourist")), true);
+  await set(`/users/${hu.uid}`, OWNER, profile("hu", "hotelOwner"));
+  check("tourist changes own name", await patch(`/users/${t.uid}`, t.token, { name: "New name" }), true);
+  check("tourist makes self admin", await patch(`/users/${t.uid}`, t.token, { role: "admin" }), false);
+  check("tourist makes self hotel owner later", await patch(`/users/${t.uid}`, t.token, { role: "hotelOwner" }), false);
+  check("profile with a 500-letter name", await patch(`/users/${t.uid}`, t.token, { name: "x".repeat(500) }), false);
+  check("tourist reads someone else's profile", await req("GET", `/users/${h.uid}`, t.token), false);
+  check("admin reads any profile", await req("GET", `/users/${h.uid}`, a.token), true);
+  check("admin changes a role", await patch(`/users/${t2.uid}`, a.token, { role: "tourist" }), true);
+  check("tourist saves own favourites", await set(`/userData/${t.uid}`, t.token, { favorites: ["p1"], recent: [] }), true);
+  check("tourist reads another's favourites", await req("GET", `/userData/${t2.uid}`, t.token), false);
+
+  console.log(`\n${pass} passed, ${fail} failed.`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });
