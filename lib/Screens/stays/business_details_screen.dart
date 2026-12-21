@@ -775,3 +775,160 @@ class _RoomSheetState extends State<_RoomSheet> {
     );
   }
 }
+
+class _TableSheet extends StatefulWidget {
+  final Business business;
+  final List<OrderLine> lines;
+  const _TableSheet({required this.business, required this.lines});
+  @override
+  State<_TableSheet> createState() => _TableSheetState();
+}
+
+class _TableSheetState extends State<_TableSheet> {
+  late DateTime _when = DateTime.now()
+      .add(const Duration(days: 1))
+      .copyWith(hour: 19, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+  int _people = 2;
+  final _note = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _when,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (d != null) {
+      setState(
+        () => _when = _when.copyWith(year: d.year, month: d.month, day: d.day),
+      );
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_when),
+    );
+    if (t != null) {
+      setState(() => _when = _when.copyWith(hour: t.hour, minute: t.minute));
+    }
+  }
+
+  Future<void> _confirm() async {
+    try {
+      final x = await partners.reserveTable(
+        auth.currentUser.value!,
+        businessId: widget.business.id,
+        time: _when,
+        people: _people,
+        items: widget.lines,
+        note: _note.text,
+      );
+      if (mounted) Navigator.pop(context, x);
+    } on BusinessException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = widget.lines.fold(0, (s, l) => s + l.total);
+    final off = (sub * widget.business.discountPercent / 100).round();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text("Reserve a table", style: serif(size: 22)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(shortDate(_when)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickTime,
+                    icon: const Icon(Icons.schedule),
+                    label: Text(timeOf(_when)),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const Expanded(child: Text("People")),
+                IconButton(
+                  tooltip: "Fewer people",
+                  onPressed: _people > 1
+                      ? () => setState(() => _people--)
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text("$_people"),
+                IconButton(
+                  tooltip: "More people",
+                  onPressed: _people < 20
+                      ? () => setState(() => _people++)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+            TextField(
+              controller: _note,
+              decoration: const InputDecoration(
+                labelText: "Note (optional)",
+                hintText: "Birthday, window table…",
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (widget.lines.isEmpty)
+              const Text("No dishes ordered ahead – you'll order at the table.")
+            else ...[
+              for (final l in widget.lines)
+                Text("${l.qty} × ${l.name} – ${egp(l.total)}"),
+              if (off > 0)
+                Text(
+                  "Rihla offer −${egp(off)}",
+                  style: const TextStyle(color: AppColors.red),
+                ),
+              Text(
+                "Total ${egp(sub - off)} · pay at the restaurant",
+                style: serif(size: 18),
+              ),
+            ],
+            if (_error != null)
+              Text(_error!, style: const TextStyle(color: AppColors.red)),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _confirm,
+              child: const Text("Send reservation"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
