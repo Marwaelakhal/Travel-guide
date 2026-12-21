@@ -932,3 +932,192 @@ class _TableSheetState extends State<_TableSheet> {
     );
   }
 }
+
+class _OrderSheet extends StatefulWidget {
+  final Business business;
+  final List<OrderLine> lines;
+  final Map<String, int> dishes;
+  const _OrderSheet({
+    required this.business,
+    required this.lines,
+    required this.dishes,
+  });
+  @override
+  State<_OrderSheet> createState() => _OrderSheetState();
+}
+
+class _OrderSheetState extends State<_OrderSheet> {
+  late OrderType _type = widget.business.offersPickup
+      ? OrderType.pickup
+      : OrderType.delivery;
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _note = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  /// Pay now in the app (test payments) or cash.
+  bool _payNow = false;
+
+  Future<void> _send(int total) async {
+    TestCard? card;
+    if (_payNow) {
+      card = await openTestCheckout(
+        context,
+        amount: total,
+        what: "Food order · ${widget.business.name}",
+      );
+      if (card == null) return; // went back
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final x = await partners.placeOrder(
+        auth.currentUser.value!,
+        businessId: widget.business.id,
+        type: _type,
+        dishes: widget.dishes,
+        phone: _phone.text,
+        address: _address.text,
+        note: _note.text,
+        card: card,
+      );
+      if (mounted) Navigator.pop(context, x);
+    } on BusinessException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.business;
+    final delivery = _type == OrderType.delivery;
+    final sub = widget.lines.fold(0, (s, l) => s + l.total);
+    final off = (sub * b.discountPercent / 100).round();
+    final fee = delivery ? b.deliveryFee : 0;
+    final short = delivery && sub - off < b.minOrder;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text("Your order", style: serif(size: 22)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (b.offersPickup)
+                  ChoiceChip(
+                    label: const Text("Pickup"),
+                    selected: !delivery,
+                    onSelected: (_) => setState(() => _type = OrderType.pickup),
+                  ),
+                if (b.offersDelivery)
+                  ChoiceChip(
+                    label: Text("Delivery · ${egp(b.deliveryFee)}"),
+                    selected: delivery,
+                    onSelected: (_) =>
+                        setState(() => _type = OrderType.delivery),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key("orderPhone"),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: delivery
+                    ? "Phone for the driver"
+                    : "Phone (optional)",
+              ),
+            ),
+            if (delivery)
+              TextField(
+                key: const Key("orderAddress"),
+                controller: _address,
+                decoration: const InputDecoration(
+                  labelText: "Delivery address",
+                  hintText: "Area, street, building, flat",
+                ),
+              ),
+            TextField(
+              controller: _note,
+              decoration: const InputDecoration(
+                labelText: "Note for the kitchen (optional)",
+                hintText: "No onions, extra sauce…",
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final l in widget.lines)
+              Text("${l.qty} × ${l.name} – ${egp(l.total)}"),
+            if (off > 0)
+              Text(
+                "Rihla offer −${egp(off)}",
+                style: const TextStyle(color: AppColors.red),
+              ),
+            if (fee > 0) Text("Delivery fee ${egp(fee)}"),
+            Text("Total ${egp(sub - off + fee)}", style: serif(size: 18)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key("pay-cash"),
+                  label: Text(
+                    delivery ? "Cash to the driver" : "Cash at pickup",
+                  ),
+                  selected: !_payNow,
+                  onSelected: (_) => setState(() => _payNow = false),
+                ),
+                ChoiceChip(
+                  key: const Key("pay-now"),
+                  label: const Text("Pay now in the app"),
+                  selected: _payNow,
+                  onSelected: (_) => setState(() => _payNow = true),
+                ),
+              ],
+            ),
+            if (_payNow)
+              const Text(
+                "Test payment – no real money. Refunded if the restaurant declines.",
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            if (short)
+              Text(
+                "Delivery needs at least ${egp(b.minOrder)} of food.",
+                style: const TextStyle(color: AppColors.red),
+              ),
+            if (_error != null)
+              Text(_error!, style: const TextStyle(color: AppColors.red)),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy || short ? null : () => _send(sub - off + fee),
+              child: Text(
+                _busy
+                    ? "Please wait…"
+                    : _payNow
+                    ? "Pay & place order"
+                    : "Place order",
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
