@@ -71,7 +71,7 @@ void main() {
 
     await tapVisible(tester, find.widgetWithText(Tab, "Users"));
     await tester.pumpAndSettle();
-    expect(find.text("Rihla Admin"), findsOneWidget);
-    expect(find.text("Demo Traveler"), findsOneWidget);
+    expect(find.text("Demo Admin"), findsOneWidget);
+    expect(find.text("Demo Tourist"), findsOneWidget);
   });
 }
