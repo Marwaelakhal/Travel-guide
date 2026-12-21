@@ -2,7 +2,7 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
-import "package:travel_guide/screens/splash_screen.dart";
+import "package:travel_guide/Screens/splash_screen.dart";
 
 void main() {
   testWidgets("logo animation, then the app", (tester) async {

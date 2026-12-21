@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 
 import "../models/models.dart";
-import "../screens/place_details_screen.dart";
+import "../Screens/place_details_screen.dart";
 import "../theme.dart";
 import "photo.dart";
 
