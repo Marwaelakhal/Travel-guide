@@ -13,17 +13,17 @@ sequenceDiagram
     activate RihlaLogin
     User->>RihlaLogin: Enter email and password
     activate FirebaseAuthentication
-    RihlaLogin->>FirebaseAuthentication: Check the login details
-    FirebaseAuthentication-->>RihlaLogin: Return the sign-in result
+    RihlaLogin->>FirebaseAuthentication: Validate credentials
+    FirebaseAuthentication-->>RihlaLogin: Return authentication result
     deactivate FirebaseAuthentication
     alt Login accepted
         activate UserProfiles
-        RihlaLogin->>UserProfiles: Look up the user’s role
-        UserProfiles-->>RihlaLogin: Return the role
+        RihlaLogin->>UserProfiles: Retrieve user role
+        UserProfiles-->>RihlaLogin: Return user role
         deactivate UserProfiles
-        RihlaLogin-->>User: Open the right screen for this role
+        RihlaLogin-->>User: Display role-based dashboard
     else Login rejected
-        RihlaLogin-->>User: Explain why sign-in failed
+        RihlaLogin-->>User: Display error message
     end
     deactivate RihlaLogin
     deactivate User
@@ -44,17 +44,17 @@ sequenceDiagram
     activate ExploreScreen
     Tourist->>ExploreScreen: Open Explore
     activate PlaceRecords
-    ExploreScreen->>PlaceRecords: Request the list of places
+    ExploreScreen->>PlaceRecords: Request place list
     PlaceRecords-->>ExploreScreen: Return available places
-    ExploreScreen-->>Tourist: Show the list
-    Tourist->>ExploreScreen: Choose a place
+    ExploreScreen-->>Tourist: Display place list
+    Tourist->>ExploreScreen: Select a place
     activate PlaceDetailsScreen
-    ExploreScreen->>PlaceDetailsScreen: Open the selected place
+    ExploreScreen->>PlaceDetailsScreen: Open place details
     deactivate ExploreScreen
-    PlaceDetailsScreen-->>Tourist: Show its photos and description
+    PlaceDetailsScreen-->>Tourist: Display photos and description
     deactivate Tourist
-    PlaceDetailsScreen->>PlaceRecords: Add it to recently viewed places
-    PlaceRecords-->>PlaceDetailsScreen: History updated
+    PlaceDetailsScreen->>PlaceRecords: Update viewing history
+    PlaceRecords-->>PlaceDetailsScreen: Confirm history update
     deactivate PlaceRecords
     deactivate PlaceDetailsScreen
 ```
@@ -72,19 +72,19 @@ sequenceDiagram
     participant SavedPlaces as Saved places
     activate Tourist
     activate PlaceDetailsScreen
-    Tourist->>PlaceDetailsScreen: Tap the heart beside a place
+    Tourist->>PlaceDetailsScreen: Tap the heart icon
     activate FavoritesService
-    PlaceDetailsScreen->>FavoritesService: Add it if missing, remove it if saved
+    PlaceDetailsScreen->>FavoritesService: Toggle favorite status
     activate SavedPlaces
-    FavoritesService->>SavedPlaces: Save the updated list
-    SavedPlaces-->>FavoritesService: List saved
+    FavoritesService->>SavedPlaces: Save updated favorites
+    SavedPlaces-->>FavoritesService: Confirm update
     deactivate SavedPlaces
-    FavoritesService-->>PlaceDetailsScreen: Return the new favorite status
+    FavoritesService-->>PlaceDetailsScreen: Return favorite status
     deactivate FavoritesService
     alt Place added
-        PlaceDetailsScreen-->>Tourist: Show a filled heart
+        PlaceDetailsScreen-->>Tourist: Display filled heart
     else Place removed
-        PlaceDetailsScreen-->>Tourist: Show an empty heart
+        PlaceDetailsScreen-->>Tourist: Display empty heart
     end
     deactivate PlaceDetailsScreen
     deactivate Tourist
@@ -103,19 +103,19 @@ sequenceDiagram
     participant BookingRecords as Booking records
     activate Tourist
     activate HotelBookingForm
-    Tourist->>HotelBookingForm: Choose a room, dates and guests
+    Tourist->>HotelBookingForm: Select room, dates and guests
     activate BookingService
-    HotelBookingForm->>BookingService: Check dates, capacity and availability
+    HotelBookingForm->>BookingService: Validate stay and check availability
     alt Valid stay and room available
         activate BookingRecords
-        BookingService->>BookingRecords: Save the booking and total price
-        BookingRecords-->>BookingService: Booking saved
+        BookingService->>BookingRecords: Save booking and total price
+        BookingRecords-->>BookingService: Confirm booking saved
         deactivate BookingRecords
-        BookingService-->>HotelBookingForm: Return the booking details
-        HotelBookingForm-->>Tourist: Show the stay dates and total
+        BookingService-->>HotelBookingForm: Return booking details
+        HotelBookingForm-->>Tourist: Display dates and total price
     else Room full or details invalid
-        BookingService-->>HotelBookingForm: Explain why the booking failed
-        HotelBookingForm-->>Tourist: Show what needs to change
+        BookingService-->>HotelBookingForm: Return booking error
+        HotelBookingForm-->>Tourist: Display error message
     end
     deactivate BookingService
     deactivate HotelBookingForm
@@ -135,19 +135,19 @@ sequenceDiagram
     participant ReservationRecords as Reservation records
     activate Tourist
     activate ReservationForm
-    Tourist->>ReservationForm: Choose a time and party size
+    Tourist->>ReservationForm: Select time and party size
     activate BookingService
-    ReservationForm->>BookingService: Check time, party size and tables
+    ReservationForm->>BookingService: Check time, group size and tables
     alt Request valid and table free
         activate ReservationRecords
-        BookingService->>ReservationRecords: Save the table reservation
-        ReservationRecords-->>BookingService: Reservation saved
+        BookingService->>ReservationRecords: Save table reservation
+        ReservationRecords-->>BookingService: Confirm reservation saved
         deactivate ReservationRecords
-        BookingService-->>ReservationForm: Return the reservation details
-        ReservationForm-->>Tourist: Show the time and party size
+        BookingService-->>ReservationForm: Return reservation details
+        ReservationForm-->>Tourist: Display time and party size
     else No table or invalid request
-        BookingService-->>ReservationForm: Return the reason
-        ReservationForm-->>Tourist: Explain why no table was booked
+        BookingService-->>ReservationForm: Return reservation error
+        ReservationForm-->>Tourist: Display error message
     end
     deactivate BookingService
     deactivate ReservationForm
@@ -167,19 +167,19 @@ sequenceDiagram
     participant ReportRecords as Report records
     activate Tourist
     activate ReportScreen
-    Tourist->>ReportScreen: Describe the incident and tap Send
+    Tourist->>ReportScreen: Enter description and submit
     alt Description provided
         activate ReportService
-        ReportScreen->>ReportService: Submit the incident details
+        ReportScreen->>ReportService: Submit incident report
         activate ReportRecords
-        ReportService->>ReportRecords: Save the report with a case number
-        ReportRecords-->>ReportService: Report saved
+        ReportService->>ReportRecords: Save report and case number
+        ReportRecords-->>ReportService: Confirm report saved
         deactivate ReportRecords
-        ReportService-->>ReportScreen: Return the case number
+        ReportService-->>ReportScreen: Return case number
         deactivate ReportService
-        ReportScreen-->>Tourist: Show the case number
+        ReportScreen-->>Tourist: Display case number
     else Description missing
-        ReportScreen-->>Tourist: Ask what happened
+        ReportScreen-->>Tourist: Request incident description
     end
     deactivate ReportScreen
     deactivate Tourist
@@ -198,19 +198,19 @@ sequenceDiagram
     participant BusinessRecords as Business records
     activate BusinessOwner
     activate RegistrationForm
-    BusinessOwner->>RegistrationForm: Submit the business details
+    BusinessOwner->>RegistrationForm: Submit business details
     activate BusinessService
-    RegistrationForm->>BusinessService: Check details and owner eligibility
+    RegistrationForm->>BusinessService: Validate business and owner
     alt Eligible new business
         activate BusinessRecords
-        BusinessService->>BusinessRecords: Save as pending approval
-        BusinessRecords-->>BusinessService: Business saved
+        BusinessService->>BusinessRecords: Save registration as pending
+        BusinessRecords-->>BusinessService: Confirm registration saved
         deactivate BusinessRecords
-        BusinessService-->>RegistrationForm: Return the pending status
-        RegistrationForm-->>BusinessOwner: Show that approval is still needed
+        BusinessService-->>RegistrationForm: Return approval status
+        RegistrationForm-->>BusinessOwner: Display pending approval status
     else Invalid or duplicate entry
-        BusinessService-->>RegistrationForm: Explain why registration failed
-        RegistrationForm-->>BusinessOwner: Show the reason to the owner
+        BusinessService-->>RegistrationForm: Return registration error
+        RegistrationForm-->>BusinessOwner: Display error message
     end
     deactivate BusinessService
     deactivate RegistrationForm
@@ -230,19 +230,19 @@ sequenceDiagram
     participant PlaceRecords as Place records
     activate Admin
     activate NewPlaceForm
-    Admin->>NewPlaceForm: Enter the attraction details and save
+    Admin->>NewPlaceForm: Submit attraction details
     alt Required details complete
         activate PlaceService
-        NewPlaceForm->>PlaceService: Create the attraction
+        NewPlaceForm->>PlaceService: Create attraction
         activate PlaceRecords
-        PlaceService->>PlaceRecords: Save the new place
-        PlaceRecords-->>PlaceService: Place saved
+        PlaceService->>PlaceRecords: Save attraction details
+        PlaceRecords-->>PlaceService: Confirm attraction saved
         deactivate PlaceRecords
-        PlaceService-->>NewPlaceForm: Confirm the place was added
+        PlaceService-->>NewPlaceForm: Confirm attraction added
         deactivate PlaceService
-        NewPlaceForm-->>Admin: Return to the admin screen
+        NewPlaceForm-->>Admin: Return to admin screen
     else Required details missing
-        NewPlaceForm-->>Admin: Highlight the fields to complete
+        NewPlaceForm-->>Admin: Highlight missing fields
     end
     deactivate NewPlaceForm
     deactivate Admin
