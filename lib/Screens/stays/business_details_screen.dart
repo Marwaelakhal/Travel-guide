@@ -529,3 +529,249 @@ Future<void> _bookRoom(Room r) async {
     ),
   );
 }
+
+class _RoomSheet extends StatefulWidget {
+  final Business business;
+  final Room room;
+  final DateTime checkIn;
+  const _RoomSheet({
+    required this.business,
+    required this.room,
+    required this.checkIn,
+  });
+  @override
+  State<_RoomSheet> createState() => _RoomSheetState();
+}
+
+class _RoomSheetState extends State<_RoomSheet> {
+  int _guests = 1;
+  final _note = TextEditingController();
+  final _phone = TextEditingController();
+  int _nights = 1;
+  late Future<int> _left = _count();
+
+  /// 0 = pay at the hotel, 1 = 20% deposit now, 2 = all now (test payments).
+  int _pay = 0;
+  bool _busy = false;
+
+  DateTime get _checkOut => widget.checkIn.add(Duration(days: _nights));
+  Future<int> _count() =>
+      partners.roomsLeft(widget.room.id, widget.checkIn, _checkOut);
+
+  void _setNights(int n) => setState(() {
+    _nights = n;
+    _left = _count();
+  });
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm(int total) async {
+    TestCard? card;
+    if (_pay > 0) {
+      card = await openTestCheckout(
+        context,
+        amount: _pay == 1 ? depositFor(total) : total,
+        what: _pay == 1
+            ? "20% deposit · ${widget.room.name} at ${widget.business.name}"
+            : "${widget.room.name} at ${widget.business.name}",
+      );
+      if (card == null) return; // went back
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final x = await partners.bookRoom(
+        auth.currentUser.value!,
+        roomId: widget.room.id,
+        checkIn: widget.checkIn,
+        checkOut: _checkOut,
+        guests: _guests,
+        note: _note.text,
+        phone: _phone.text,
+        card: card,
+        depositOnly: _pay == 1,
+      );
+      if (mounted) Navigator.pop(context, x);
+    } on BusinessException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.room;
+    final nights = _nights;
+    final sub = r.stayPrice(widget.checkIn, nights);
+    final weekendNights = [
+      for (var i = 0; i < nights; i++) addDays(widget.checkIn, i),
+    ].where(Room.isWeekendNight).length;
+    final off = (sub * widget.business.discountPercent / 100).round();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: FutureBuilder<int>(
+        future: _left,
+        builder: (_, snap) {
+          final left = snap.data;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(r.name, style: serif(size: 22)),
+              Text("${shortDate(widget.checkIn)} → ${shortDate(_checkOut)}"),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text("$nights night${nights == 1 ? "" : "s"}"),
+                  ),
+                  IconButton(
+                    tooltip: "Fewer nights",
+                    onPressed: nights > 1 ? () => _setNights(nights - 1) : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  IconButton(
+                    tooltip: "More nights",
+                    onPressed: nights < 30
+                        ? () => _setNights(nights + 1)
+                        : null,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+              if (left != null)
+                Text(
+                  left > 0
+                      ? "$left room${left == 1 ? "" : "s"} left for these dates"
+                      : "Full on these dates – change the nights or pick another day.",
+                  style: TextStyle(
+                    color: left > 0 ? const Color(0xFF1E6B3A) : AppColors.red,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Expanded(child: Text("Guests")),
+                  IconButton(
+                    tooltip: "Fewer guests",
+                    onPressed: _guests > 1
+                        ? () => setState(() => _guests--)
+                        : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  Text("$_guests"),
+                  IconButton(
+                    tooltip: "More guests",
+                    onPressed: _guests < r.maxGuests
+                        ? () => setState(() => _guests++)
+                        : null,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+              TextField(
+                controller: _note,
+                decoration: const InputDecoration(
+                  labelText: "Note to the hotel (optional)",
+                ),
+              ),
+              TextField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: "Your phone (optional)",
+                  helperText: "So the hotel can reach you about your arrival",
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                r.weekendPrice != null && weekendNights > 0
+                    ? "$nights night${nights == 1 ? "" : "s"} ($weekendNights at the weekend price) = ${egp(sub)}"
+                    : "${egp(r.pricePerNight)} × $nights night${nights == 1 ? "" : "s"} = ${egp(sub)}",
+              ),
+              if (off > 0)
+                Text(
+                  "Rihla offer −${egp(off)}",
+                  style: const TextStyle(color: AppColors.red),
+                ),
+              Text("Total ${egp(sub - off)}", style: serif(size: 18)),
+              const SizedBox(height: 8),
+              const Text(
+                "How do you want to pay?",
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              RadioGroup<int>(
+                groupValue: _pay,
+                onChanged: (v) => setState(() => _pay = v ?? 0),
+                child: Column(
+                  children: [
+                    const RadioListTile<int>(
+                      key: Key("pay-at-hotel"),
+                      value: 0,
+                      dense: true,
+                      title: Text("Pay at the hotel"),
+                    ),
+                    RadioListTile<int>(
+                      key: const Key("pay-deposit"),
+                      value: 1,
+                      dense: true,
+                      title: Text(
+                        "Pay 20% deposit now (${egp(depositFor(sub - off))})",
+                      ),
+                      subtitle: Text(
+                        "The rest, ${egp(sub - off - depositFor(sub - off))}, at the hotel",
+                      ),
+                    ),
+                    RadioListTile<int>(
+                      key: const Key("pay-full"),
+                      value: 2,
+                      dense: true,
+                      title: Text("Pay all now (${egp(sub - off)})"),
+                    ),
+                  ],
+                ),
+              ),
+              if (_pay > 0)
+                const Text(
+                  "Test payment – no real money. Refunded if the hotel declines or you cancel.",
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: AppColors.red)),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _busy || left == null || left < 1
+                    ? null
+                    : () => _confirm(sub - off),
+                child: Text(
+                  _busy
+                      ? "Please wait…"
+                      : _pay == 0
+                      ? "Send booking request"
+                      : "Pay & send booking request",
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
