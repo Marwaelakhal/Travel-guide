@@ -109,5 +109,18 @@ class FirebaseSync {
         }),
       );
     }
+
+    final bookings = db.collection("bookings");
+    final Query<Map<String, dynamic>> myBookings = me.isAdmin
+        ? bookings
+        : me.isPartner
+        ? bookings.where("ownerId", isEqualTo: me.id)
+        : bookings.where("userId", isEqualTo: me.id);
+    _private.add(
+      _listen(myBookings, (l) {
+        _visible = [for (final j in l) bookingFromJson(j)];
+        _pushBookings();
+      }),
+    );
   }
 }
