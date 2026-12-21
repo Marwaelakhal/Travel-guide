@@ -1,6 +1,23 @@
 rules_version = '2';
 
 // Rafiq Egypt – who may read and change what in the database.
+//
+//   Everyone (even guests): listings, rooms, menus, reviews, taken dates, places.
+//   Tourists:  their own profile, favourites, bookings, reviews, reports.
+//   Partners:  their own business, its rooms / menu / closed rooms, its bookings.
+//   Admin:     everything (role "admin", set by the team in the Firebase console).
+//
+// Requests that wait for the admin:
+//   - A new hotel or restaurant starts as "pending". Only the admin can approve,
+//     suspend, or set the deal (commission / monthly fee).
+//   - A partner can never change their own approval, deal or owner.
+// Requests that wait for the business:
+//   - Every booking, table and food order starts as "pending" (a request).
+//     Only the business (or admin) can accept or decline it.
+//
+// Booking, listing a business, writing a review and uploading photos need a
+// confirmed email (the link Firebase sends at sign-up). Stops fake accounts.
+//
 // Anything not allowed below is blocked.
 service cloud.firestore {
   match /databases/{database}/documents {
