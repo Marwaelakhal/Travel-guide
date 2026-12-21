@@ -262,5 +262,19 @@ service cloud.firestore {
             && textOrNull(data().get("reply", null), 1000)));
       allow delete: if isAdmin();
     }
+
+    // ---------------------------------------------------------------- reports
+    // Safety reports. Guests can report too (an emergency can't wait).
+    match /reports/{id} {
+      allow read: if isAdmin() || (signedIn() && old().userId == me());
+      allow create: if data().keys().hasOnly(["id", "userId", "type", "description", "createdAt", "status"])
+        && data().id == id
+        && data().status == "received"
+        && text(data().type, 1, 50)
+        && text(data().description, 1, 2000)
+        && (data().userId == "guest" || (signedIn() && data().userId == me()));
+      allow update: if isAdmin() && data().status in ["received", "in_review", "closed"];
+      allow delete: if isAdmin();
+    }
   }
 }

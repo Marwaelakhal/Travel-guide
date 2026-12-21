@@ -182,6 +182,16 @@ function check(name, status, wantOk) {
   check("hotel changes the stars", await patch(`/reviews/${bid}_${t.uid}`, h.token, { stars: 1 }), false);
   check("hotel deletes a bad review", await req("DELETE", `/reviews/${bid}_${t.uid}`, h.token), false);
 
+  section("Safety reports");
+  const rep = { id: "TP-1", userId: t.uid, type: "Scam", description: "Taxi overcharged", createdAt: now, status: "received" };
+  check("tourist sends a report", await set(`/reports/TP-1`, t.token, rep), true);
+  check("guest (no account) sends a report", await set(`/reports/TP-2`, null, { ...rep, id: "TP-2", userId: "guest" }), true);
+  check("report sent in someone else's name", await set(`/reports/TP-3`, t.token, { ...rep, id: "TP-3", userId: t2.uid }), false);
+  check("empty report", await set(`/reports/TP-4`, t.token, { ...rep, id: "TP-4", description: "" }), false);
+  check("tourist closes own report", await patch(`/reports/TP-1`, t.token, { status: "closed" }), false);
+  check("another tourist reads the report", await req("GET", `/reports/TP-1`, t2.token), false);
+  check("admin moves report to in review", await patch(`/reports/TP-1`, a.token, { status: "in_review" }), true);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });
