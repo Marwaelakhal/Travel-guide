@@ -140,6 +140,21 @@ function check(name, status, wantOk) {
   check("tourist cancels accepted booking", await patch(`/bookings/${k}`, t.token, { status: "cancelled" }), true);
   check("tourist deletes a booking", await req("DELETE", `/bookings/${k}`, t.token), false);
 
+  section("Test payments");
+  const paid = { ...booking, payStatus: "paid", amountPaid: 1000, payRef: "TEST-ABCD2345", cardLast4: "4242", cardBrand: "Visa" };
+  check("tourist books paid with a test receipt", await set(`/bookings/PB-1`, t.token, { ...paid, id: "PB-1" }), true);
+  check("tourist books with a 20% test deposit", await set(`/bookings/PB-2`, t.token, { ...paid, id: "PB-2", payStatus: "deposit", amountPaid: 200 }), true);
+  check("'paid' with no test receipt", await set(`/bookings/PB-3`, t.token, { ...paid, id: "PB-3", payRef: null }), false);
+  check("'paid' but paid less than the total", await set(`/bookings/PB-4`, t.token, { ...paid, id: "PB-4", amountPaid: 10 }), false);
+  check("paid more than the total", await set(`/bookings/PB-5`, t.token, { ...paid, id: "PB-5", payStatus: "deposit", amountPaid: 5000 }), false);
+  check("books as already refunded", await set(`/bookings/PB-6`, t.token, { ...paid, id: "PB-6", payStatus: "refunded" }), false);
+  check("'pay at hotel' that claims money paid", await set(`/bookings/PB-7`, t.token, { ...booking, id: "PB-7", payStatus: "unpaid", amountPaid: 300 }), false);
+  check("tourist marks a pay-at-hotel booking as paid", await patch(`/bookings/PB-2`, t.token, { payStatus: "paid" }), false);
+  check("hotel changes the amount paid", await patch(`/bookings/PB-2`, h.token, { amountPaid: 1 }), false);
+  check("hotel 'refunds' but keeps the booking", await patch(`/bookings/PB-1`, h.token, { status: "confirmed", payStatus: "refunded" }), false);
+  check("hotel declines + refunds", await patch(`/bookings/PB-1`, h.token, { status: "declined", payStatus: "refunded" }), true);
+  check("tourist cancels + gets the deposit back", await patch(`/bookings/PB-2`, t.token, { status: "cancelled", payStatus: "refunded" }), true);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

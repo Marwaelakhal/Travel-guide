@@ -147,6 +147,26 @@ service cloud.firestore {
         || (from == "checkedIn" && to == "completed");
     }
 
+    // TEST payments: paid in the app with a test card (no real money).
+    // Unpaid = pay at the place. Paid / deposit must carry a test receipt.
+    function validPayment() {
+      return data().get("payStatus", "unpaid") in ["unpaid", "deposit", "paid"]
+        && num(data().get("amountPaid", 0), 0, data().total)
+        && (data().get("payStatus", "unpaid") == "unpaid"
+            ? data().get("amountPaid", 0) == 0
+            : (data().get("amountPaid", 0) > 0
+               && data().get("payRef", "") is string
+               && data().get("payRef", "").matches("TEST-[A-Z0-9]{8}")
+               && (data().payStatus == "deposit" || data().amountPaid == data().total)));
+    }
+    // Money can only go back (refunded), and only when declined or cancelled.
+    function refundOk() {
+      return !changed().hasAny(["payStatus"])
+        || (data().payStatus == "refunded"
+            && old().get("amountPaid", 0) > 0
+            && data().status in ["declined", "cancelled"]);
+    }
+
     match /bookings/{id} {
       allow read: if signedIn()
         && (old().userId == me() || old().ownerId == me() || isAdmin());
@@ -166,17 +186,20 @@ service cloud.firestore {
         && num(data().get("guests", 1), 1, 100)
         && textOrNull(data().get("note", ""), 500)
         && textOrNull(data().get("address", ""), 300)
-        && shortList(data().get("items", []), 100);
+        && shortList(data().get("items", []), 100)
+        && validPayment();
       allow update: if signedIn() && (
         isAdmin()
         // The business accepts / declines / checks in, moves rooms, sets ready time.
         || (old().ownerId == me()
-            && changed().hasOnly(["status", "roomNumber", "readyBy"])
+            && changed().hasOnly(["status", "roomNumber", "readyBy", "payStatus"])
+            && refundOk()
             && businessStep(old().status, data().status))
         // The tourist may only cancel: a request, or an accepted booking or
         // table (not food that is already being cooked).
         || (old().userId == me()
-            && changed().hasOnly(["status"])
+            && changed().hasOnly(["status", "payStatus"])
+            && refundOk()
             && data().status == "cancelled"
             && (old().status == "pending"
                 || (old().status == "confirmed"
