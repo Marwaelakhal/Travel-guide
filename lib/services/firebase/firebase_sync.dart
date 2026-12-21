@@ -1,6 +1,9 @@
 // BACKEND 2 – keeps the app's working copy in step with Firestore, live.
 // Everyone gets the public collections (listings, rooms, menus, reviews,
-// taken dates, places).
+// taken dates, places). Each person also gets only their own private data:
+//   tourist → their bookings, reports, favourites
+//   partner → the bookings of their business
+//   admin   → every booking and report
 import "dart:async";
 
 import "package:cloud_firestore/cloud_firestore.dart";
@@ -32,6 +35,8 @@ class FirebaseSync {
   final NoticeService notices;
 
   final _public = <StreamSubscription<Object?>>[];
+  final _private = <StreamSubscription<Object?>>[];
+  List<Booking> _visible = const [];
   List<Booking> _busy = const [];
 
   /// Turns the live updates on. Call once, after Firebase starts.
@@ -49,9 +54,11 @@ class FirebaseSync {
       _busy = [for (final j in l) bookingFromJson(j)];
       _pushBookings();
     });
+    auth.currentUser.addListener(_userChanged);
+    _userChanged();
   }
 
-  void _pushBookings() => partners.loadBookings(visible: const [], busy: _busy);
+  void _pushBookings() => partners.loadBookings(visible: _visible, busy: _busy);
 
   void _watch(String collection, void Function(List<Map<String, dynamic>>) on) {
     _public.add(_listen(db.collection(collection), on));
@@ -71,4 +78,22 @@ class FirebaseSync {
       debugPrint("Rihla: bad data in ${q.toString()}: $e");
     }
   }, onError: (Object e) => debugPrint("Rihla: can't read data: $e"));
+
+  String? _lastUser;
+
+  void _userChanged() {
+    final me = auth.currentUser.value;
+    final key = me == null ? null : "${me.id}/${me.role.name}";
+    if (key == _lastUser) return;
+    _lastUser = key;
+    for (final s in _private) {
+      s.cancel();
+    }
+    _private.clear();
+    _visible = const [];
+    _pushBookings();
+    reports.loadReports(const []);
+    notices.clear();
+    if (me == null || me.isGuest) return;
+  }
 }
