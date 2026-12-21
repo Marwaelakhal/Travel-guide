@@ -129,6 +129,16 @@ class FirebaseSync {
           me.isAdmin ? rep : rep.where("userId", isEqualTo: me.id),
           (l) => reports.loadReports(l.map(Report.fromJson)),
         ),
+      )
+      ..add(
+        db
+            .collection("userData")
+            .doc(me.id)
+            .snapshots()
+            .listen(
+              (d) => repo.loadUserData(me.id, d.data()),
+              onError: (Object e) => debugPrint("Rihla: can't read data: $e"),
+            ),
       );
   }
 }
