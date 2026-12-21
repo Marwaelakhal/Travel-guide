@@ -41,6 +41,7 @@ class FirebaseSync {
     _watch("menu", (l) => partners.loadMenu(l.map(menuItemFromJson)));
     _watch("reviews", (l) => partners.loadReviews(l.map(reviewFromJson)));
     _watch("blocks", (l) => partners.loadBlocks(l.map(roomBlockFromJson)));
+    _watch("places", repo.loadPlaces);
   }
 
   void _watch(String collection, void Function(List<Map<String, dynamic>>) on) {
