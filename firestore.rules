@@ -290,5 +290,52 @@ service cloud.firestore {
         && data().data.size() <= 950000;
       allow delete: if signedIn() && (old().ownerId == me() || isAdmin());
     }
+
+    // ---------------------------------------------------------- notifications
+    // "to" is a user id, or "admin" for the team's shared inbox.
+    // The sender must really be part of what the notification is about.
+    function inbox(to) { return signedIn() && (to == me() || (to == "admin" && isAdmin())); }
+    function reviewDoc(id) { return get(/databases/$(database)/documents/reviews/$(id)).data; }
+    function reportDoc(id) { return get(/databases/$(database)/documents/reports/$(id)).data; }
+    function noticeAllowed() {
+      return isAdmin()
+        // booking: between the tourist and the business
+        || (data().kind == "booking"
+            && exists(/databases/$(database)/documents/bookings/$(data().refId))
+            && ((bookingOf(data().refId).userId == me() && data().to == bookingOf(data().refId).ownerId)
+                || (bookingOf(data().refId).ownerId == me() && data().to == bookingOf(data().refId).userId)))
+        // a new hotel / restaurant asks the team to approve it
+        || (data().kind == "partner" && data().to == "admin"
+            && businessExists(data().refId) && business(data().refId).ownerId == me())
+        // a new safety report
+        || (data().kind == "report" && data().to == "admin"
+            && exists(/databases/$(database)/documents/reports/$(data().refId))
+            && reportDoc(data().refId).userId == me())
+        // a review (to the business) or the business's reply (to the tourist)
+        || (data().kind == "review"
+            && exists(/databases/$(database)/documents/reviews/$(data().refId))
+            && ((reviewDoc(data().refId).userId == me()
+                 && data().to == business(reviewDoc(data().refId).businessId).ownerId)
+                || (ownsBusiness(reviewDoc(data().refId).businessId)
+                    && data().to == reviewDoc(data().refId).userId)));
+    }
+
+    match /notifications/{id} {
+      allow read: if inbox(old().to);
+      allow create: if signedIn()
+        && data().keys().hasOnly(["id", "to", "from", "kind", "title", "body", "refId", "createdAt", "read"])
+        && data().id == id
+        && data().from == me()
+        && data().to != me()
+        && data().read == false
+        && data().kind in ["booking", "partner", "approval", "review", "report"]
+        && text(data().title, 1, 120)
+        && text(data().body, 0, 300)
+        && data().refId is string
+        && noticeAllowed();
+      // Only the reader marks it read; nothing else changes.
+      allow update: if inbox(old().to) && changed().hasOnly(["read"]);
+      allow delete: if inbox(old().to);
+    }
   }
 }

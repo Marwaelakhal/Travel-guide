@@ -203,6 +203,27 @@ function check(name, status, wantOk) {
   check("another partner deletes the photo", await req("DELETE", "/images/img-1", r.token), false);
   check("admin uploads a place photo", await set("/images/img-5", a.token, { ...pic, id: "img-5", ownerId: a.uid }), true);
 
+  section("Notifications");
+  const note = (id, to, from, kind, refId) => ({ id, to, from, kind, title: "Hi", body: "x", refId, createdAt: now, read: false });
+  check("tourist tells the hotel about the booking", await set("/notifications/n1", t.token, note("n1", h.uid, t.uid, "booking", k)), true);
+  check("hotel tells the tourist it accepted", await set("/notifications/n2", h.token, note("n2", t.uid, h.uid, "booking", k)), true);
+  check("stranger sends a booking notice", await set("/notifications/n3", t2.token, note("n3", h.uid, t2.uid, "booking", k)), false);
+  check("notice pretending to be from someone else", await set("/notifications/n4", t.token, note("n4", h.uid, h.uid, "booking", k)), false);
+  check("tourist spams another tourist", await set("/notifications/n5", t.token, note("n5", t2.uid, t.uid, "booking", k)), false);
+  check("restaurant asks the team to approve it", await set("/notifications/n6", r.token, note("n6", "admin", r.uid, "partner", rb)), true);
+  check("someone asks approval for another's business", await set("/notifications/n7", t.token, note("n7", "admin", t.uid, "partner", rb)), false);
+  check("tourist sends an approval notice", await set("/notifications/n8", t.token, note("n8", h.uid, t.uid, "approval", bid)), false);
+  check("admin tells the hotel it's approved", await set("/notifications/n9", a.token, note("n9", h.uid, a.uid, "approval", bid)), true);
+  check("tourist tells the team about a report", await set("/notifications/n10", t.token, note("n10", "admin", t.uid, "report", "TP-1")), true);
+  check("hotel tells the tourist about the reply", await set("/notifications/n11", h.token, note("n11", t.uid, h.uid, "review", bid + "_" + t.uid)), true);
+  check("hotel reads its notification", await req("GET", "/notifications/n1", h.token), true);
+  check("tourist reads the hotel's notification", await req("GET", "/notifications/n1", t2.token), false);
+  check("admin reads the team inbox", await query("notifications", "to", "admin", a.token), true);
+  check("hotel reads the team inbox", await query("notifications", "to", "admin", h.token), false);
+  check("hotel lists its own notifications", await query("notifications", "to", h.uid, h.token), true);
+  check("hotel marks it read", await patch("/notifications/n1", h.token, { read: true }), true);
+  check("hotel rewrites the text", await patch("/notifications/n1", h.token, { title: "changed" }), false);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });
