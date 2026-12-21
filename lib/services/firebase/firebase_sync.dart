@@ -33,6 +33,7 @@ class FirebaseSync {
   final LocalRepository repo;
   final LocalReportService reports;
   final NoticeService notices;
+  final _inbox = <String, List<Notice>>{};
 
   final _public = <StreamSubscription<Object?>>[];
   final _private = <StreamSubscription<Object?>>[];
@@ -94,6 +95,19 @@ class FirebaseSync {
     _pushBookings();
     reports.loadReports(const []);
     notices.clear();
+    _inbox.clear();
     if (me == null || me.isGuest) return;
+
+    // My notifications, plus the team's shared inbox for admins.
+    final inbox = db.collection("notifications");
+    for (final to in [me.id, if (me.isAdmin) adminInbox]) {
+      _private.add(
+        _listen(inbox.where("to", isEqualTo: to), (l) {
+          final first = !_inbox.containsKey(to);
+          _inbox[to] = [for (final j in l) Notice.fromJson(j)];
+          notices.load(_inbox.values.expand((x) => x), quiet: first);
+        }),
+      );
+    }
   }
 }
