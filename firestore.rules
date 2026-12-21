@@ -1,0 +1,365 @@
+rules_version = '2';
+
+// Rafiq Egypt – who may read and change what in the database.
+//
+//   Everyone (even guests): listings, rooms, menus, reviews, taken dates, places.
+//   Tourists:  their own profile, favourites, bookings, reviews, reports.
+//   Partners:  their own business, its rooms / menu / closed rooms, its bookings.
+//   Admin:     everything (role "admin", set by the team in the Firebase console).
+//
+// Requests that wait for the admin:
+//   - A new hotel or restaurant starts as "pending". Only the admin can approve,
+//     suspend, or set the deal (commission / monthly fee).
+//   - A partner can never change their own approval, deal or owner.
+// Requests that wait for the business:
+//   - Every booking, table and food order starts as "pending" (a request).
+//     Only the business (or admin) can accept or decline it.
+//
+// Booking, listing a business, writing a review and uploading photos need a
+// confirmed email (the link Firebase sends at sign-up). Stops fake accounts.
+//
+// Anything not allowed below is blocked.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() { return request.auth != null; }
+    // Opened the link in the confirmation email.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function me() { return request.auth.uid; }
+    function role() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(me()))
+        ? get(/databases/$(database)/documents/users/$(me())).data.role
+        : "";
+    }
+    function isAdmin() { return role() == "admin"; }
+    function isPartner() { return role() == "hotelOwner" || role() == "restaurantOwner"; }
+
+    function business(id) { return get(/databases/$(database)/documents/businesses/$(id)).data; }
+    function businessExists(id) {
+      return id is string && exists(/databases/$(database)/documents/businesses/$(id));
+    }
+    function ownsBusiness(id) { return signedIn() && businessExists(id) && business(id).ownerId == me(); }
+
+    // The new data, the saved data, and which fields changed.
+    function data() { return request.resource.data; }
+    function old() { return resource.data; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function unchanged(fields) { return !changed().hasAny(fields); }
+
+    // Simple checks so nobody can save junk or huge texts.
+    function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function textOrNull(v, max) { return v == null || text(v, 0, max); }
+    function num(v, min, max) { return v is number && v >= min && v <= max; }
+    function numOrNull(v, min, max) { return v == null || num(v, min, max); }
+    function shortList(v, max) { return v is list && v.size() <= max; }
+
+    // ---------------------------------------------------------------- accounts
+    match /users/{uid} {
+      allow read: if me() == uid || isAdmin();
+      // Anyone can make their own profile, but never as admin.
+      allow create: if signedIn() && me() == uid
+        && data().keys().hasOnly(["name", "email", "role", "createdAt"])
+        && data().role in ["tourist", "hotelOwner", "restaurantOwner"]
+        && text(data().name, 1, 80)
+        && text(data().email, 0, 120);
+      // Users can change their name only; the admin changes roles.
+      allow update: if isAdmin()
+        || (me() == uid && changed().hasOnly(["name"]) && text(data().name, 1, 80));
+      allow delete: if me() == uid || isAdmin();
+    }
+
+    // Favourites and recently viewed places: private to each person.
+    match /userData/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && data().keys().hasOnly(["favorites", "recent"])
+        && shortList(data().get("favorites", []), 500)
+        && shortList(data().get("recent", []), 50);
+    }
+
+    // ---------------------------------------------------------------- places
+    // Built-in places plus the admin's changes.
+    match /places/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- partners
+    function validBusiness() {
+      return text(data().name, 1, 80)
+        && text(data().phone, 1, 30)
+        && textOrNull(data().get("about", ""), 3000)
+        && textOrNull(data().get("area", ""), 100)
+        && textOrNull(data().get("imageUrl", null), 1000)
+        && textOrNull(data().get("mapUrl", null), 1000)
+        && textOrNull(data().get("policies", null), 3000)
+        && shortList(data().get("tags", []), 30)
+        && num(data().get("discountPercent", 0), 0, 90)
+        && num(data().get("tableCount", 0), 0, 1000)
+        && num(data().get("deliveryFee", 0), 0, 100000)
+        && num(data().get("minOrder", 0), 0, 100000);
+    }
+
+    match /businesses/{id} {
+      allow read: if true;
+      // Signing up a hotel/restaurant = a request to the Rafiq team:
+      // it starts "pending" with the standard deal, and only the admin approves.
+      allow create: if validBusiness() && data().id == id && (
+        isAdmin()
+        || (isPartner() && verified()
+            && data().ownerId == me()
+            && data().status == "pending"
+            && data().kind == (role() == "hotelOwner" ? "hotel" : "restaurant")
+            && data().deal == "commission"
+            && data().commissionPercent == 10
+            && data().monthlyFee == 0));
+      // The owner edits the listing, never the approval, the deal or the owner.
+      allow update: if isAdmin()
+        || (signedIn() && old().ownerId == me()
+            && unchanged(["id", "ownerId", "kind", "status", "deal", "commissionPercent", "monthlyFee"])
+            && validBusiness());
+      allow delete: if isAdmin();
+    }
+
+    function validRoom() {
+      return text(data().name, 1, 80)
+        && textOrNull(data().get("about", ""), 2000)
+        && num(data().pricePerNight, 0, 1000000)
+        && numOrNull(data().get("weekendPrice", null), 0, 1000000)
+        && num(data().maxGuests, 1, 50)
+        && num(data().count, 0, 1000)
+        && shortList(data().get("numbers", []), 1000)
+        && shortList(data().get("amenities", []), 50);
+    }
+
+    match /rooms/{id} {
+      allow read: if true;
+      allow create: if data().id == id && validRoom()
+        && (isAdmin() || ownsBusiness(data().businessId));
+      allow update: if validRoom() && unchanged(["id", "businessId"])
+        && (isAdmin() || ownsBusiness(old().businessId));
+      allow delete: if isAdmin() || ownsBusiness(old().businessId);
+    }
+
+    function validDish() {
+      return text(data().name, 1, 80)
+        && textOrNull(data().get("about", ""), 1000)
+        && textOrNull(data().get("section", ""), 60)
+        && num(data().price, 0, 1000000)
+        && shortList(data().get("tags", []), 20);
+    }
+
+    match /menu/{id} {
+      allow read: if true;
+      allow create: if data().id == id && validDish()
+        && (isAdmin() || ownsBusiness(data().businessId));
+      allow update: if validDish() && unchanged(["id", "businessId"])
+        && (isAdmin() || ownsBusiness(old().businessId));
+      allow delete: if isAdmin() || ownsBusiness(old().businessId);
+    }
+
+    // Rooms the hotel closed for some days (repairs, owner's use…).
+    function roomOwner(roomId) {
+      return roomId is string
+        && exists(/databases/$(database)/documents/rooms/$(roomId))
+        && ownsBusiness(get(/databases/$(database)/documents/rooms/$(roomId)).data.businessId);
+    }
+
+    match /blocks/{id} {
+      allow read: if true;
+      allow create: if data().id == id && textOrNull(data().get("reason", ""), 200)
+        && (isAdmin() || roomOwner(data().roomId));
+      allow update: if unchanged(["id", "roomId"]) && textOrNull(data().get("reason", ""), 200)
+        && (isAdmin() || roomOwner(old().roomId));
+      allow delete: if isAdmin() || roomOwner(old().roomId);
+    }
+
+    // ---------------------------------------------------------------- bookings
+    // Hotel bookings, table reservations and food orders.
+    // Private: only the tourist, the business and the admin can see one.
+
+    // The steps the business may take (same as the app's own checks).
+    function businessStep(from, to) {
+      return from == to // same status: moving to another room, setting a ready time
+        || (from == "pending"   && to in ["confirmed", "declined", "cancelled"])
+        || (from == "confirmed" && to in ["checkedIn", "ready", "completed", "noShow", "cancelled"])
+        || (from == "ready"     && to in ["completed", "noShow"])
+        || (from == "checkedIn" && to == "completed");
+    }
+
+    // TEST payments: paid in the app with a test card (no real money).
+    // Unpaid = pay at the place. Paid / deposit must carry a test receipt.
+    function validPayment() {
+      return data().get("payStatus", "unpaid") in ["unpaid", "deposit", "paid"]
+        && num(data().get("amountPaid", 0), 0, data().total)
+        && (data().get("payStatus", "unpaid") == "unpaid"
+            ? data().get("amountPaid", 0) == 0
+            : (data().get("amountPaid", 0) > 0
+               && data().get("payRef", "") is string
+               && data().get("payRef", "").matches("TEST-[A-Z0-9]{8}")
+               && (data().payStatus == "deposit" || data().amountPaid == data().total)));
+    }
+    // Money can only go back (refunded), and only when declined or cancelled.
+    function refundOk() {
+      return !changed().hasAny(["payStatus"])
+        || (data().payStatus == "refunded"
+            && old().get("amountPaid", 0) > 0
+            && data().status in ["declined", "cancelled"]);
+    }
+
+    match /bookings/{id} {
+      allow read: if signedIn()
+        && (old().userId == me() || old().ownerId == me() || isAdmin());
+      // A tourist books for themself at an approved business; it starts as a
+      // request the business must accept.
+      allow create: if verified()
+        && data().id == id
+        && data().userId == me()
+        && data().status == "pending"
+        && businessExists(data().businessId)
+        && business(data().businessId).status == "approved"
+        && data().ownerId == business(data().businessId).ownerId
+        && data().kind == business(data().businessId).kind
+        && (data().kind == "hotel" || data().type == "table"
+            || business(data().businessId).get("acceptingOrders", true) == true)
+        && num(data().total, 0, 10000000)
+        && num(data().get("guests", 1), 1, 100)
+        && textOrNull(data().get("note", ""), 500)
+        && textOrNull(data().get("address", ""), 300)
+        && shortList(data().get("items", []), 100)
+        && validPayment();
+      allow update: if signedIn() && (
+        isAdmin()
+        // The business accepts / declines / checks in, moves rooms, sets ready time.
+        || (old().ownerId == me()
+            && changed().hasOnly(["status", "roomNumber", "readyBy", "payStatus"])
+            && refundOk()
+            && businessStep(old().status, data().status))
+        // The tourist may only cancel: a request, or an accepted booking or
+        // table (not food that is already being cooked).
+        || (old().userId == me()
+            && changed().hasOnly(["status", "payStatus"])
+            && refundOk()
+            && data().status == "cancelled"
+            && (old().status == "pending"
+                || (old().status == "confirmed"
+                    && (old().kind == "hotel" || old().type == "table")))));
+      allow delete: if isAdmin();
+    }
+
+    // Taken dates without personal details, so tourists see what is free.
+    // It must match its booking, so nobody can fake "full" rooms.
+    function bookingOf(id) { return get(/databases/$(database)/documents/bookings/$(id)).data; }
+
+    match /busy/{id} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && exists(/databases/$(database)/documents/bookings/$(id))
+        && (isAdmin() || bookingOf(id).userId == me() || bookingOf(id).ownerId == me())
+        && data().keys().hasOnly(["id", "businessId", "kind", "roomId", "roomNumber", "start", "end", "status", "type"])
+        && data().id == id
+        && data().businessId == bookingOf(id).businessId
+        && data().status == bookingOf(id).status
+        && data().start == bookingOf(id).start
+        && data().get("end", null) == bookingOf(id).get("end", null)
+        && data().get("roomId", null) == bookingOf(id).get("roomId", null)
+        && data().get("roomNumber", null) == bookingOf(id).get("roomNumber", null);
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- reviews
+    // One per tourist per place (id = businessId_userId); the owner may reply.
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if verified()
+        && data().keys().hasOnly(["businessId", "userId", "userName", "stars", "text", "date", "reply"])
+        && data().userId == me()
+        && id == data().businessId + "_" + me()
+        && businessExists(data().businessId)
+        && num(data().stars, 1, 5)
+        && textOrNull(data().get("text", ""), 1000)
+        && data().get("reply", null) == null;
+      allow update: if signedIn() && (isAdmin()
+        || (ownsBusiness(old().businessId)
+            && changed().hasOnly(["reply"])
+            && textOrNull(data().get("reply", null), 1000)));
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- reports
+    // Safety reports. Guests can report too (an emergency can't wait).
+    match /reports/{id} {
+      allow read: if isAdmin() || (signedIn() && old().userId == me());
+      allow create: if data().keys().hasOnly(["id", "userId", "type", "description", "createdAt", "status"])
+        && data().id == id
+        && data().status == "received"
+        && text(data().type, 1, 50)
+        && text(data().description, 1, 2000)
+        && (data().userId == "guest" || (signedIn() && data().userId == me()));
+      allow update: if isAdmin() && data().status in ["received", "in_review", "closed"];
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- photos
+    // Photos uploaded from a phone or computer (made small by the app).
+    // Free Firebase has no file storage, so they live here; max ~1 MB each.
+    match /images/{id} {
+      allow read: if true;
+      allow create: if (isAdmin() || (isPartner() && verified()))
+        && data().keys().hasOnly(["id", "ownerId", "data", "createdAt"])
+        && data().id == id
+        && data().ownerId == me()
+        && data().data is string
+        && data().data.size() <= 950000;
+      allow delete: if signedIn() && (old().ownerId == me() || isAdmin());
+    }
+
+    // ---------------------------------------------------------- notifications
+    // "to" is a user id, or "admin" for the team's shared inbox.
+    // The sender must really be part of what the notification is about.
+    function inbox(to) { return signedIn() && (to == me() || (to == "admin" && isAdmin())); }
+    function reviewDoc(id) { return get(/databases/$(database)/documents/reviews/$(id)).data; }
+    function reportDoc(id) { return get(/databases/$(database)/documents/reports/$(id)).data; }
+    function noticeAllowed() {
+      return isAdmin()
+        // booking: between the tourist and the business
+        || (data().kind == "booking"
+            && exists(/databases/$(database)/documents/bookings/$(data().refId))
+            && ((bookingOf(data().refId).userId == me() && data().to == bookingOf(data().refId).ownerId)
+                || (bookingOf(data().refId).ownerId == me() && data().to == bookingOf(data().refId).userId)))
+        // a new hotel / restaurant asks the team to approve it
+        || (data().kind == "partner" && data().to == "admin"
+            && businessExists(data().refId) && business(data().refId).ownerId == me())
+        // a new safety report
+        || (data().kind == "report" && data().to == "admin"
+            && exists(/databases/$(database)/documents/reports/$(data().refId))
+            && reportDoc(data().refId).userId == me())
+        // a review (to the business) or the business's reply (to the tourist)
+        || (data().kind == "review"
+            && exists(/databases/$(database)/documents/reviews/$(data().refId))
+            && ((reviewDoc(data().refId).userId == me()
+                 && data().to == business(reviewDoc(data().refId).businessId).ownerId)
+                || (ownsBusiness(reviewDoc(data().refId).businessId)
+                    && data().to == reviewDoc(data().refId).userId)));
+    }
+
+    match /notifications/{id} {
+      allow read: if inbox(old().to);
+      allow create: if signedIn()
+        && data().keys().hasOnly(["id", "to", "from", "kind", "title", "body", "refId", "createdAt", "read"])
+        && data().id == id
+        && data().from == me()
+        && data().to != me()
+        && data().read == false
+        && data().kind in ["booking", "partner", "approval", "review", "report"]
+        && text(data().title, 1, 120)
+        && text(data().body, 0, 300)
+        && data().refId is string
+        && noticeAllowed();
+      // Only the reader marks it read; nothing else changes.
+      allow update: if inbox(old().to) && changed().hasOnly(["read"]);
+      allow delete: if inbox(old().to);
+    }
+  }
+}
