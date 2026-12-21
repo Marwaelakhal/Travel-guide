@@ -3,7 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "../data/repository.dart";
 import "../models/models.dart";
 import "../theme.dart";
-import "../utils/links.dart";
+import "../Utils/links.dart";
 import "../Widgets/common.dart";
 import "../Widgets/figma.dart";
 

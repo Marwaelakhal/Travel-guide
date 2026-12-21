@@ -4,7 +4,7 @@ import "../data/repository.dart";
 import "../models/models.dart";
 import "../services/auth_service.dart";
 import "../theme.dart";
-import "../utils/links.dart";
+import "../Utils/links.dart";
 import "../Widgets/common.dart";
 import "favorites_screen.dart";
 

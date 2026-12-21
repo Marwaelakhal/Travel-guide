@@ -12,12 +12,12 @@ import "../models/models.dart";
 import "../services/auth_service.dart";
 import "../services/live_service.dart";
 import "../services/voice_service.dart";
-import "../utils/arabic_match.dart";
+import "../Utils/arabic_match.dart";
 import "../theme.dart";
-import "../utils/links.dart";
-import "../utils/opening_hours.dart";
-import "../widgets/common.dart";
-import "../widgets/figma.dart";
+import "../Utils/links.dart";
+import "../Utils/opening_hours.dart";
+import "../Widgets/common.dart";
+import "../Widgets/figma.dart";
 import "place_details_screen.dart";
 
 void _open(BuildContext context, Place p) => Navigator.push(
