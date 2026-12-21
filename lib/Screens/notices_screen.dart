@@ -3,7 +3,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../services/notice_service.dart";
 import "../theme.dart";
-import "../widgets/common.dart";
+import "../Widgets/common.dart";
 
 IconData _icon(String kind) => switch (kind) {
   NoticeKind.booking => Icons.event_available_outlined,
