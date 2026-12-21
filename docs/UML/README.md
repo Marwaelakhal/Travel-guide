@@ -18,3 +18,11 @@ from functional, structural, and behavioral perspectives.
 - Illustrates relationships between system entities.
 
 [View Class Diagram](./Class.md)
+
+## 3. Sequence Diagram
+
+- Represents the dynamic behavior of the system.
+- Illustrates interactions between system components.
+- Describes the order of operations in key scenarios.
+
+[View Sequence Diagram](./Sequence.md)
