@@ -6,6 +6,7 @@ import "dart:async";
 import "package:cloud_firestore/cloud_firestore.dart";
 
 import "../../data/repository.dart";
+import "../../models/business.dart";
 import "../../models/business_json.dart";
 import "../auth_service.dart";
 import "../business_service.dart";
@@ -30,6 +31,7 @@ class FirebaseSync {
   final NoticeService notices;
 
   final _public = <StreamSubscription<Object?>>[];
+  List<Booking> _busy = const [];
 
   /// Turns the live updates on. Call once, after Firebase starts.
   void start() {
@@ -42,7 +44,13 @@ class FirebaseSync {
     _watch("reviews", (l) => partners.loadReviews(l.map(reviewFromJson)));
     _watch("blocks", (l) => partners.loadBlocks(l.map(roomBlockFromJson)));
     _watch("places", repo.loadPlaces);
+    _watch("busy", (l) {
+      _busy = [for (final j in l) bookingFromJson(j)];
+      _pushBookings();
+    });
   }
+
+  void _pushBookings() => partners.loadBookings(visible: const [], busy: _busy);
 
   void _watch(String collection, void Function(List<Map<String, dynamic>>) on) {
     _public.add(_listen(db.collection(collection), on));
