@@ -77,6 +77,26 @@ function check(name, status, wantOk) {
   check("tourist saves own favourites", await set(`/userData/${t.uid}`, t.token, { favorites: ["p1"], recent: [] }), true);
   check("tourist reads another's favourites", await req("GET", `/userData/${t2.uid}`, t.token), false);
 
+  section("Hotel signs up = request to the admin");
+  const bid = "hotel-1";
+  const biz = { id: bid, ownerId: h.uid, kind: "hotel", name: "Nile Hotel", city: "cairo", area: "Zamalek", about: "x", phone: "0100",
+    imageUrl: null, imageCredit: null, mapUrl: null, openingHours: null, tags: [], policies: null, discountPercent: 0,
+    status: "pending", deal: "commission", commissionPercent: 10, monthlyFee: 0, tableCount: 0,
+    acceptingOrders: true, offersPickup: true, offersDelivery: false, deliveryFee: 0, minOrder: 0 };
+  check("hotel signs up as already approved", await set(`/businesses/${bid}`, h.token, { ...biz, status: "approved" }), false);
+  check("hotel signs up with 1% commission", await set(`/businesses/${bid}`, h.token, { ...biz, commissionPercent: 1 }), false);
+  check("hotel owner lists a restaurant", await set(`/businesses/${bid}`, h.token, { ...biz, kind: "restaurant" }), false);
+  check("hotel signs up for someone else", await set(`/businesses/${bid}`, h.token, { ...biz, ownerId: t.uid }), false);
+  check("tourist lists a business", await set(`/businesses/x`, t.token, { ...biz, id: "x", ownerId: t.uid }), false);
+  check("hotel with unconfirmed email sends its form", await set(`/businesses/hu-1`, hu.token, { ...biz, id: "hu-1", ownerId: hu.uid }), false);
+  check("hotel sends its form (pending request)", await set(`/businesses/${bid}`, h.token, biz), true);
+  check("hotel approves itself", await patch(`/businesses/${bid}`, h.token, { status: "approved" }), false);
+  check("hotel lowers its commission", await patch(`/businesses/${bid}`, h.token, { commissionPercent: 1 }), false);
+  check("hotel gives itself to another owner", await patch(`/businesses/${bid}`, h.token, { ownerId: t.uid }), false);
+  check("hotel sets a 95% discount", await patch(`/businesses/${bid}`, h.token, { discountPercent: 95 }), false);
+  check("hotel edits its description", await patch(`/businesses/${bid}`, h.token, { about: "Lovely view" }), true);
+  check("another tourist edits the hotel", await patch(`/businesses/${bid}`, t.token, { about: "hacked" }), false);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

@@ -7,6 +7,8 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------- helpers
     function signedIn() { return request.auth != null; }
+    // Opened the link in the confirmation email.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function me() { return request.auth.uid; }
     function role() {
       return signedIn() && exists(/databases/$(database)/documents/users/$(me()))
@@ -14,13 +16,18 @@ service cloud.firestore {
         : "";
     }
     function isAdmin() { return role() == "admin"; }
+    function isPartner() { return role() == "hotelOwner" || role() == "restaurantOwner"; }
 
     // The new data, the saved data, and which fields changed.
     function data() { return request.resource.data; }
+    function old() { return resource.data; }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function unchanged(fields) { return !changed().hasAny(fields); }
 
     // Simple checks so nobody can save junk or huge texts.
     function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function textOrNull(v, max) { return v == null || text(v, 0, max); }
+    function num(v, min, max) { return v is number && v >= min && v <= max; }
     function shortList(v, max) { return v is list && v.size() <= max; }
 
     // ---------------------------------------------------------------- accounts
@@ -45,6 +52,43 @@ service cloud.firestore {
         && data().keys().hasOnly(["favorites", "recent"])
         && shortList(data().get("favorites", []), 500)
         && shortList(data().get("recent", []), 50);
+    }
+
+    // ---------------------------------------------------------------- partners
+    function validBusiness() {
+      return text(data().name, 1, 80)
+        && text(data().phone, 1, 30)
+        && textOrNull(data().get("about", ""), 3000)
+        && textOrNull(data().get("area", ""), 100)
+        && textOrNull(data().get("imageUrl", null), 1000)
+        && textOrNull(data().get("mapUrl", null), 1000)
+        && textOrNull(data().get("policies", null), 3000)
+        && shortList(data().get("tags", []), 30)
+        && num(data().get("discountPercent", 0), 0, 90)
+        && num(data().get("tableCount", 0), 0, 1000)
+        && num(data().get("deliveryFee", 0), 0, 100000)
+        && num(data().get("minOrder", 0), 0, 100000);
+    }
+
+    match /businesses/{id} {
+      allow read: if true;
+      // Signing up a hotel/restaurant = a request to the Rafiq team:
+      // it starts "pending" with the standard deal, and only the admin approves.
+      allow create: if validBusiness() && data().id == id && (
+        isAdmin()
+        || (isPartner() && verified()
+            && data().ownerId == me()
+            && data().status == "pending"
+            && data().kind == (role() == "hotelOwner" ? "hotel" : "restaurant")
+            && data().deal == "commission"
+            && data().commissionPercent == 10
+            && data().monthlyFee == 0));
+      // The owner edits the listing, never the approval, the deal or the owner.
+      allow update: if isAdmin()
+        || (signedIn() && old().ownerId == me()
+            && unchanged(["id", "ownerId", "kind", "status", "deal", "commissionPercent", "monthlyFee"])
+            && validBusiness());
+      allow delete: if isAdmin();
     }
   }
 }
