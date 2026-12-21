@@ -4,6 +4,7 @@
 import "dart:async";
 
 import "package:cloud_firestore/cloud_firestore.dart";
+import "package:flutter/foundation.dart";
 
 import "../../data/repository.dart";
 import "../../models/business.dart";
@@ -60,8 +61,14 @@ class FirebaseSync {
     Query<Map<String, dynamic>> q,
     void Function(List<Map<String, dynamic>>) on,
   ) => q.snapshots().listen((s) {
-    on([
-      for (final d in s.docs) {...d.data(), "id": d.data()["id"] ?? d.id},
-    ]);
-  });
+    final rows = <Map<String, dynamic>>[];
+    for (final d in s.docs) {
+      rows.add({...d.data(), "id": d.data()["id"] ?? d.id});
+    }
+    try {
+      on(rows);
+    } catch (e) {
+      debugPrint("Rihla: bad data in ${q.toString()}: $e");
+    }
+  }, onError: (Object e) => debugPrint("Rihla: can't read data: $e"));
 }
