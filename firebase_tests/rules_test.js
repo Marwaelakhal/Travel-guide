@@ -171,6 +171,17 @@ function check(name, status, wantOk) {
   check("hotel edits the restaurant's menu", await set(`/menu/m1`, h.token, { id: "m1", businessId: rb, name: "x", price: 1 }), false);
   check("restaurant adds a dish", await set(`/menu/m1`, r.token, { id: "m1", businessId: rb, name: "Koshary", about: "", section: "Main dishes", price: 50, active: true, tags: [] }), true);
 
+  section("Reviews");
+  const review = { businessId: bid, userId: t.uid, userName: "t", stars: 5, text: "Great", date: now, reply: null };
+  check("tourist gives 10 stars", await set(`/reviews/${bid}_${t.uid}`, t.token, { ...review, stars: 10 }), false);
+  check("tourist reviews in someone else's name", await set(`/reviews/${bid}_${t2.uid}`, t.token, { ...review, userId: t2.uid }), false);
+  check("tourist writes the hotel's reply", await set(`/reviews/${bid}_${t.uid}`, t.token, { ...review, reply: "fake" }), false);
+  check("unconfirmed email writes a review", await set(`/reviews/${bid}_${u.uid}`, u.token, { ...review, userId: u.uid }), false);
+  check("tourist writes a review", await set(`/reviews/${bid}_${t.uid}`, t.token, review), true);
+  check("hotel replies", await patch(`/reviews/${bid}_${t.uid}`, h.token, { reply: "Thanks!" }), true);
+  check("hotel changes the stars", await patch(`/reviews/${bid}_${t.uid}`, h.token, { stars: 1 }), false);
+  check("hotel deletes a bad review", await req("DELETE", `/reviews/${bid}_${t.uid}`, h.token), false);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });

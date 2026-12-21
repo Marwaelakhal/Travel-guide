@@ -243,5 +243,24 @@ service cloud.firestore {
         && data().get("roomNumber", null) == bookingOf(id).get("roomNumber", null);
       allow delete: if isAdmin();
     }
+
+    // ---------------------------------------------------------------- reviews
+    // One per tourist per place (id = businessId_userId); the owner may reply.
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if verified()
+        && data().keys().hasOnly(["businessId", "userId", "userName", "stars", "text", "date", "reply"])
+        && data().userId == me()
+        && id == data().businessId + "_" + me()
+        && businessExists(data().businessId)
+        && num(data().stars, 1, 5)
+        && textOrNull(data().get("text", ""), 1000)
+        && data().get("reply", null) == null;
+      allow update: if signedIn() && (isAdmin()
+        || (ownsBusiness(old().businessId)
+            && changed().hasOnly(["reply"])
+            && textOrNull(data().get("reply", null), 1000)));
+      allow delete: if isAdmin();
+    }
   }
 }
