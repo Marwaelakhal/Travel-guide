@@ -133,5 +133,55 @@ service cloud.firestore {
         && (isAdmin() || roomOwner(old().roomId));
       allow delete: if isAdmin() || roomOwner(old().roomId);
     }
+
+    // ---------------------------------------------------------------- bookings
+    // Hotel bookings, table reservations and food orders.
+    // Private: only the tourist, the business and the admin can see one.
+
+    // The steps the business may take (same as the app's own checks).
+    function businessStep(from, to) {
+      return from == to // same status: moving to another room, setting a ready time
+        || (from == "pending"   && to in ["confirmed", "declined", "cancelled"])
+        || (from == "confirmed" && to in ["checkedIn", "ready", "completed", "noShow", "cancelled"])
+        || (from == "ready"     && to in ["completed", "noShow"])
+        || (from == "checkedIn" && to == "completed");
+    }
+
+    match /bookings/{id} {
+      allow read: if signedIn()
+        && (old().userId == me() || old().ownerId == me() || isAdmin());
+      // A tourist books for themself at an approved business; it starts as a
+      // request the business must accept.
+      allow create: if verified()
+        && data().id == id
+        && data().userId == me()
+        && data().status == "pending"
+        && businessExists(data().businessId)
+        && business(data().businessId).status == "approved"
+        && data().ownerId == business(data().businessId).ownerId
+        && data().kind == business(data().businessId).kind
+        && (data().kind == "hotel" || data().type == "table"
+            || business(data().businessId).get("acceptingOrders", true) == true)
+        && num(data().total, 0, 10000000)
+        && num(data().get("guests", 1), 1, 100)
+        && textOrNull(data().get("note", ""), 500)
+        && textOrNull(data().get("address", ""), 300)
+        && shortList(data().get("items", []), 100);
+      allow update: if signedIn() && (
+        isAdmin()
+        // The business accepts / declines / checks in, moves rooms, sets ready time.
+        || (old().ownerId == me()
+            && changed().hasOnly(["status", "roomNumber", "readyBy"])
+            && businessStep(old().status, data().status))
+        // The tourist may only cancel: a request, or an accepted booking or
+        // table (not food that is already being cooked).
+        || (old().userId == me()
+            && changed().hasOnly(["status"])
+            && data().status == "cancelled"
+            && (old().status == "pending"
+                || (old().status == "confirmed"
+                    && (old().kind == "hotel" || old().type == "table")))));
+      allow delete: if isAdmin();
+    }
   }
 }

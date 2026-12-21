@@ -107,6 +107,34 @@ function check(name, status, wantOk) {
   check("hotel closes a room for repairs", await set(`/blocks/b1`, h.token, { id: "b1", roomId: rid, roomNumber: "101", start: now, end: now, reason: "Paint" }), true);
   check("tourist closes the hotel's room", await set(`/blocks/b2`, t.token, { id: "b2", roomId: rid, roomNumber: "102", start: now, end: now, reason: "x" }), false);
 
+  section("Bookings");
+  const k = "BK-1";
+  const booking = { id: k, businessId: bid, businessName: "Nile Hotel", kind: "hotel", userId: t.uid, userName: "t", roomId: rid,
+    roomName: "Double", start: now, end: now, guests: 2, items: [], subtotal: 1000, discount: 0, total: 1000, commission: 100,
+    note: "", status: "pending", createdAt: now, roomNumber: null, guestPhone: "", guestEmail: "", type: "table",
+    address: "", deliveryFee: 0, readyBy: null, ownerId: h.uid };
+  check("tourist books a hotel that isn't approved yet", await set(`/bookings/${k}`, t.token, booking), false);
+  check("admin approves the hotel", await patch(`/businesses/${bid}`, a.token, { status: "approved" }), true);
+  check("admin sets the deal", await patch(`/businesses/${bid}`, a.token, { deal: "monthly", monthlyFee: 500 }), true);
+  check("tourist books as already confirmed", await set(`/bookings/${k}`, t.token, { ...booking, status: "confirmed" }), false);
+  check("tourist books in someone else's name", await set(`/bookings/${k}`, t.token, { ...booking, userId: t2.uid }), false);
+  check("tourist hides the booking from the hotel", await set(`/bookings/${k}`, t.token, { ...booking, ownerId: t.uid }), false);
+  check("tourist with unconfirmed email books", await set(`/bookings/BK-u`, u.token, { ...booking, id: "BK-u", userId: u.uid }), false);
+  check("tourist sends a booking request", await set(`/bookings/${k}`, t.token, booking), true);
+  check("hotel sees its bookings", await query("bookings", "ownerId", h.uid, h.token), true);
+  check("tourist sees own bookings", await query("bookings", "userId", t.uid, t.token), true);
+  check("tourist lists the hotel's bookings", await query("bookings", "ownerId", h.uid, t.token), false);
+  check("another tourist reads the booking", await req("GET", `/bookings/${k}`, t2.token), false);
+  check("guest (not logged in) reads a booking", await req("GET", `/bookings/${k}`, null), false);
+  check("tourist confirms own booking", await patch(`/bookings/${k}`, t.token, { status: "confirmed" }), false);
+  check("tourist lowers the price", await patch(`/bookings/${k}`, t.token, { total: 1 }), false);
+  check("hotel changes the price after", await patch(`/bookings/${k}`, h.token, { total: 5000 }), false);
+  check("hotel jumps straight to completed", await patch(`/bookings/${k}`, h.token, { status: "completed" }), false);
+  check("hotel accepts + gives room 101", await patch(`/bookings/${k}`, h.token, { status: "confirmed", roomNumber: "101" }), true);
+  check("hotel moves guest to room 102", await patch(`/bookings/${k}`, h.token, { roomNumber: "102" }), true);
+  check("tourist cancels accepted booking", await patch(`/bookings/${k}`, t.token, { status: "cancelled" }), true);
+  check("tourist deletes a booking", await req("DELETE", `/bookings/${k}`, t.token), false);
+
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("STOPPED: " + e.message); process.exit(1); });
